@@ -1,0 +1,4 @@
+[submodule "DeepInfer"]
+	path = engines/DeepInfer/DeepInfer
+	url = https://github.com/xxb9075/DeepInfer.git
+	branch = main

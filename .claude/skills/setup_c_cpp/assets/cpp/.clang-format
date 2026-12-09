@@ -1,0 +1,6 @@
+---
+# Minimal C++ style. LLVM base + an explicit standard. Swap to BasedOnStyle:
+# Google for the Google C++ house style — also a one-line standard base.
+BasedOnStyle: LLVM
+Standard: c++17
+ColumnLimit: 100

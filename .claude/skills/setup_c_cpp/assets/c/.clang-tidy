@@ -1,0 +1,13 @@
+---
+# Minimal C lint. clang static analyzer + bug-prone patterns: the two families
+# that find real defects with little style noise. WarningsAsErrors makes it a real
+# gate. If a check proves to be domain-noise/false-positive for this codebase,
+# append ,-<check> to Checks rather than turning the gate off.
+Checks: 'clang-analyzer-*,bugprone-*'
+WarningsAsErrors: 'clang-analyzer-*,bugprone-*'
+
+# Diagnose our own headers, not third-party. Adjust to the project's layout.
+HeaderFilterRegex: '(include|src)/'
+
+# clang-tidy must not apply format fixes — that is clang-format's job.
+FormatStyle: file

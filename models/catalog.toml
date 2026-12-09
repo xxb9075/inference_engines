@@ -1,0 +1,24 @@
+# The models that the notes use. Each entry pins a commit of a Hugging Face repository, as a submodule pins an
+# engine: a measurement in a note is valid for this revision of the weights, the tokenizer, and the chat template.
+# Download with `uv run python -m models.src.fetch`. The weights go to the Hugging Face cache, never to this repository.
+#
+# repo      the Hugging Face repository
+# revision  a commit of that repository (`huggingface_hub.model_info(repo).sha` on the day of the pin)
+# files     optional: only these files of the repository (e.g. one GGUF file of a repository with many)
+# used_by   the engines whose notes use the model
+
+[models.qwen3_5_2b]
+repo = "Qwen/Qwen3.5-2B"
+revision = "15852e8c16360a2fea060d615a32b45270f8a8fc"
+used_by = ["vllm"]
+
+[models.qwen2_5_1_5b_instruct]
+repo = "Qwen/Qwen2.5-1.5B-Instruct"
+revision = "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
+used_by = ["llama.cpp"]
+
+[models.qwen2_5_1_5b_instruct_gguf]
+repo = "Qwen/Qwen2.5-1.5B-Instruct-GGUF"
+revision = "91cad51170dc346986eccefdc2dd33a9da36ead9"
+files = ["qwen2.5-1.5b-instruct-fp16.gguf"]
+used_by = ["llama.cpp"]

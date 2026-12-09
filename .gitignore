@@ -1,0 +1,13 @@
+# AI context
+# .claude/
+# **/CLAUDE.md
+
+# Project artifacts
+archive/
+
+# Python environments and caches, at any level (the root .venv and each engines/*/env/.venv)
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/

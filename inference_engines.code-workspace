@@ -1,0 +1,33 @@
+{
+	// One folder for the repository and one folder per engine that we build here.
+	// Each engine folder has its own .vscode/settings.json: its interpreter, its CMake build, and no formatting.
+	"folders": [
+		{ "name": "inference_engines", "path": "." },
+		{ "name": "vllm", "path": "engines/vllm" },
+		{ "name": "llama.cpp", "path": "engines/llama.cpp" },
+		{ "name": "sglang", "path": "engines/sglang" }
+	],
+	// Settings for all folders, and the settings that VS Code reads only at this level (window scope).
+	"settings": {
+		// Ruff runs from the environment of the first folder, the root .venv: the same version as /commit.
+		"ruff.importStrategy": "fromEnvironment",
+		// Google style, as the rules of the project ask.
+		"autoDocstring.docstringFormat": "google",
+		// Doxygen comments for C and C++ (/** + Enter). The file comment has no author, e-mail, or copyright lines:
+		// git holds the author, and the repository is public.
+		"doxdocgen.file.fileOrder": ["file", "brief"],
+		"files.watcherExclude": { "**/.venv/**": true, "**/env/build/**": true }
+	},
+	"extensions": {
+		"recommendations": [
+			"ms-python.python",
+			"ms-python.vscode-pylance",
+			"ms-python.debugpy",
+			"charliermarsh.ruff",
+			"njpwerner.autodocstring",
+			"ms-vscode.cpptools",
+			"ms-vscode.cmake-tools",
+			"cschlosser.doxdocgen"
+		]
+	}
+}

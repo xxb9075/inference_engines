@@ -1,0 +1,4 @@
+# Papers are not ours to redistribute. The topic note links to each one.
+**/doc/papers/
+# Raw tool output of a run. The record.json next to it is tracked.
+**/doc/records/**/raw/

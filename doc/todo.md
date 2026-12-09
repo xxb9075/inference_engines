@@ -1,0 +1,157 @@
+# Planned
+
+The plan has two tracks: cloud inference with vLLM and on-device inference with llama.cpp. It has four stages: bring-up, common topics that are read in both engines, the cloud path, and the on-device path. The order of the topics follows the [inference optimization roadmap](https://www.yuque.com/u41022237/xy0omf/gvrrfvrr72lzeyqw).
+
+Video sources: the [basic vLLM series](https://space.bilibili.com/3706982481528907/lists/8686810?type=season) (lessons B1 to B19) and the [advanced vLLM series](https://space.bilibili.com/3706982481528907/lists/9076999?type=season) (lessons A1 to A25). They were recorded from 2026-07 to 2026-11, before the vLLM pin. The code at the pin is the reference.
+
+## Stage 1: bring-up and structure of vLLM and llama.cpp
+
+### 1. vLLM: bring-up and basic profiling (`engines/vllm/`)
+- [ ] Try the memory and context settings of `vllm serve` (`--gpu-memory-utilization`, `--max-model-len`) and record what the startup log changes
+- [ ] Measure a vLLM baseline with `vllm bench serve` (TTFT, TPOT, throughput) under a fixed protocol and write the profile record
+
+### 2. llama.cpp: bring-up and basic profiling (`engines/llama.cpp/`)
+- [ ] Move llama.cpp to Qwen3.5-2B: convert the pinned revision to GGUF and measure the llama.cpp note again
+- [ ] Measure a llama.cpp baseline with `llama-bench` on the GPU and on the CPU, and write the profile record
+
+### 3. vLLM: structure (`engines/vllm/doc/architecture.md`)
+- [ ] Follow one chat request from the API server through EngineCore and the worker to the token stream (B1, B2, B4, B12)
+- [ ] Map each topic family (attention, KV cache, scheduling, quantization, speculative decoding, compilation, parallelism, MoE) to its modules
+
+### 4. llama.cpp: structure (`engines/llama.cpp/doc/architecture.md`)
+- [ ] Follow one request of `llama-server` through its slots, `llama_decode`, and the ggml graph
+- [ ] Map each topic family to its modules in `tools/server/`, `src/` (libllama), and `ggml/`
+
+## Stage 2: common topics, each read in vLLM and in llama.cpp
+
+### Inference basics (`topics/kv_cache/`)
+- [ ] Write the theory of `kv_cache.md`: prefill and decode, what a decoder caches, and its size per token with MHA, GQA, and MQA
+- [ ] Implement a small decoder with and without a KV cache in `src/`, with a test that compares the two
+- [ ] Read where vLLM and llama.cpp hold the KV cache of one request, and check the size formula against both startup logs
+
+### Engine loop and model step (`engines/{engine}/doc/`)
+- [ ] vLLM: study the busy loop of EngineCore and how a request becomes a `Request`, in `engine_core.md` (B5 to B7)
+- [ ] vLLM: study Model Runner V2 from the scheduler output to the output token, in `model_runner.md` (B16, B17, B19)
+- [ ] llama.cpp: study the slots and the task loop of `llama-server`, in `server.md`
+- [ ] llama.cpp: study `llama_decode` from the batch to the logits and the sampler chain, in `decode.md`
+
+### Operators (`topics/gemm/`, `topics/attention/`)
+- [ ] Study GEMM and GEMV with the roofline model, and measure both on the RTX 4090 and on the Ryzen 9 9950X
+- [ ] Write the theory of the family note `topics/attention/doc/attention.md`: compute and memory of full attention per token in prefill and in decode, and the map of the efficient variants
+- [ ] Implement the baseline full attention in `topics/attention/src/`, with a test against `scaled_dot_product_attention` of PyTorch
+- [ ] Write the theory of FlashAttention: tiling and online softmax (v1), the work split (v2), and the asynchronous pipeline (v3, Hopper only) (A1 to A3)
+- [ ] Implement tiled attention with online softmax in plain tensor operations in `flash_attention/src/`, with a test against the baseline
+- [ ] Read the `FLASH_ATTN` backend of vLLM (B18) and `ggml_flash_attn_ext` with its CUDA kernels in llama.cpp
+- [ ] Compare `FLASH_ATTN`, `TRITON_ATTN`, and `FLASHINFER` in vLLM, and `--flash-attn` on and off in llama.cpp, and write the profile records
+- [ ] Write the theory of linear attention: the kernel feature map, the parallel form, the recurrent form with its fixed-size state, and the path to KDA (A7)
+- [ ] Implement linear attention in the parallel and the recurrent form in `linear_attention/src/`, with a test that the two forms agree
+- [ ] Read `LinearAttentionBackend` of vLLM and the recurrent memory of llama.cpp (`llama-memory-recurrent`)
+- [ ] Study operator fusion: write one fused kernel in Triton and compare it with the separate operators
+
+### KV cache management (`topics/kv_cache/`)
+- [ ] Write the theory of `paged_attention.md`: static allocation, fragmentation, the block table, and copy-on-write
+- [ ] vLLM: study KVCacheConfig from planning to the GPU KV cache tensors in `kv_cache_manager.md`, and explain the KV cache size that the server log reports (B8 to B11)
+- [ ] Read decode attention with a paged KV cache in vLLM (A4) and the cells of `llama_kv_cache` in llama.cpp
+- [ ] Study prefix caching: hashed blocks in vLLM against the prompt cache of the `llama-server` slots (`--cache-reuse`)
+- [ ] Study KV offload: estimate the cost of a transfer over PCIe, then measure `--no-kv-offload` in llama.cpp
+
+### Scheduling and batching (`topics/continuous_batching/`)
+- [ ] Write the theory: static against continuous batching, chunked prefill, and the metrics TTFT, TPOT, and throughput
+- [ ] vLLM: study continuous batching and chunked prefill in the scheduler, in `scheduler.md` (B13, B14)
+- [ ] Read how `llama-server` batches its slots (`--parallel`, `--cont-batching`)
+- [ ] Measure throughput and latency against the number of parallel requests on both engines, and write the record
+
+### Quantization basics (`topics/quantization/`)
+- [ ] Write the theory: number formats, symmetric and asymmetric quantization, and the granularity (tensor, channel, group)
+- [ ] Quantize one tensor from FP16 to INT8 by hand in `src/`, with a test against the PyTorch result
+- [ ] Study GPTQ and AWQ for weight-only quantization (A8, A9)
+- [ ] Study SmoothQuant and W8A8 computation (A10)
+- [ ] Compare FP16, INT8, and INT4 of one model in vLLM and in llama.cpp: memory, throughput, and perplexity in one table
+
+## Stage 3: cloud inference with vLLM
+
+### Serving performance
+- [ ] Compare an offline benchmark with online serving: Poisson arrivals with `vllm bench serve --request-rate`, P50 and P99 against the load
+- [ ] Read the Prometheus metrics of vLLM under load (running and waiting requests, `vllm:kv_cache_usage_perc`, TTFT, TPOT)
+- [ ] Study prefill and decode disaggregation and the transfer of the KV cache (B15)
+- [ ] Study structured output with xgrammar in vLLM
+
+### Compilation (`topics/compilation/`)
+- [ ] Study CUDA graphs, and measure decode with and without them (A18)
+- [ ] Study `torch.compile` and its fusion in the compile path of vLLM (A18)
+
+### Parallelism and MoE (`topics/parallelism/`, `topics/moe/`)
+- [ ] Study tensor parallelism and measure it on the two RTX 4090 over PCIe (A19)
+- [ ] Study pipeline parallelism and measure it on the two RTX 4090 (A20)
+- [ ] Study context parallelism and data parallelism, read only (A21, A22)
+- [ ] Study fused MoE and run it with a small MoE model (A23)
+- [ ] Study expert parallelism and EPLB, read in vLLM and DeepInfer (A24, A25)
+
+### Speculative decoding (`topics/speculative_decoding/`)
+- [ ] Study draft and verify, and measure the acceptance rate and the speed (A12)
+- [ ] Study EAGLE: reuse of features and continuous drafting (A14)
+- [ ] Study MTP: the training objective and its use in decoding (A15)
+- [ ] Study Medusa, DFlash, and DSpark (A13, A16, A17), with DSpark read in DeepInfer
+
+### Attention and precision of large models
+- [ ] Analyze the FlashAttention kernel with `teach_ai_kernel` on the RTX 4090
+- [ ] Study MLA: low-rank compression, matrix absorption, and decoupled RoPE (A5)
+- [ ] Study sparse attention and sliding-window attention with their memory pools (A6)
+- [ ] Study FP8 weights, activations, and KV cache, and measure them on the RTX 4090 (A11)
+
+### Engines
+- [ ] Read the scheduler and the parallelism modes of DeepInfer (read-only)
+
+## Stage 4: on-device inference with llama.cpp
+
+### CPU inference
+- [ ] Explain with the roofline why decode on the CPU is bound by memory bandwidth, and measure tokens per second against the thread count
+- [ ] Read the SIMD paths of `ggml_vec_dot_f32` in `ggml/src/ggml-cpu/` and find the path that the Ryzen 9 9950X uses
+- [ ] Study the thread pool (`ggml_graph_compute_thread`) and core binding, and read `perf stat` for cache misses and context switches
+
+### Offload and memory
+- [ ] Study partial offload: predict, then measure the speed against `-ngl` on one RTX 4090
+- [ ] Study the load modes of a model (`--load-mode`, mmap) and measure the startup time and the page faults
+
+### GGUF and low-bit quantization (`topics/quantization/gguf/`)
+- [ ] Study the GGUF format: list the metadata and the tensors of one file with `gguf-py`, and draw its layout
+- [ ] Convert one Hugging Face model to GGUF with `convert_hf_to_gguf.py` and `llama-quantize`, and check the parity of its output
+- [ ] Study k-quants, i-quants, and the importance matrix in `ggml-quants.c`
+- [ ] Compare Q8_0, Q5_K_M, Q4_K_M, and IQ4_XS: file size, speed, and perplexity with `llama-perplexity`
+- [ ] Study the quantized KV cache (`-ctk`, `-ctv`)
+
+### Backends and features
+- [ ] Build llama.cpp with the CPU, the CUDA, and the Vulkan backend, and study how ggml registers and schedules a backend
+- [ ] Study structured output with GBNF grammars (`--grammar`)
+- [ ] Run draft-model decoding (`--model-draft`) and compare it with speculative decoding in vLLM
+
+### ARM and packaging (needs an ARM or Android device)
+- [ ] Cross-compile llama.cpp to `arm64-v8a` with the Android NDK and run a GGUF model on the device
+- [ ] Read the NEON and KleidiAI paths of ggml and measure them on the device
+- [ ] Package an offline app on `llama.h`: the JNI bridge of `examples/llama.android`
+
+## Parked
+
+### SGLang
+- [ ] Build the SGLang environment (`engines/sglang/env/install.sh`) and serve the same model as vLLM
+- [ ] Write the engine map of SGLang and map each topic family to its modules
+- [ ] Study the scheduler and the memory pools of SGLang in module study notes
+- [ ] Add the SGLang part to the topic notes, with the radix tree for prefix caching and the overlap scheduler first
+
+# Landed
+
+## Repository setup
+- [√] Add the four engines as submodules in `engines/{engine}/{engine}` with an `upstream` remote each (2026-12-03)
+- [√] Create the root uv application with ruff, pyright, and pytest (2026-12-03)
+- [√] Build the vLLM environment from the submodule and serve one chat request (2026-12-03)
+- [√] Build llama.cpp for CUDA and for the CPU in `engines/llama.cpp/env/install.sh`, and serve one chat request with `llama-server` (2026-12-07)
+- [√] Read the first digest of the original projects (`pull_upstream`) and pin vLLM, llama.cpp, and SGLang to their latest release tags (2026-12-08)
+- [√] Pin the models of the notes in `models/catalog.toml`, with the download script `models/src/fetch.py` (2026-12-08)
+
+## vLLM: bring-up and basic profiling
+- [√] Run offline batched inference with the `LLM` class in `engines/vllm/src/offline_generate.py` (2026-12-03)
+- [√] Check a running server through its HTTP API in `engines/vllm/test/test_openai_server.py` (2026-12-03)
+
+## llama.cpp: bring-up and basic profiling
+- [√] Read the model shape and the KV cache size of a GGUF file with `gguf-py` in `engines/llama.cpp/src/gguf_info.py` (2026-12-07)
+- [√] Check a running `llama-server` through its HTTP API in `engines/llama.cpp/test/test_openai_server.py` (2026-12-07)

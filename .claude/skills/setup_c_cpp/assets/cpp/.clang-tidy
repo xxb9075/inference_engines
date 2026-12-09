@@ -1,0 +1,22 @@
+---
+# Minimal C++ lint. The C baseline (analyzer + bugprone) plus the three families
+# that make clang-tidy worthwhile for C++: modern-C++ migration, the Core
+# Guidelines, and performance. A few high-noise checks are off so it's usable on
+# day one. If a check is domain-noise here, append ,-<check> rather than dropping
+# the gate.
+Checks: >
+  clang-analyzer-*,
+  bugprone-*,
+  cppcoreguidelines-*,
+  modernize-*,
+  performance-*,
+  -modernize-use-trailing-return-type,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -readability-magic-numbers
+WarningsAsErrors: 'clang-analyzer-*,bugprone-*'
+
+# Diagnose our own headers, not third-party. Adjust to the project's layout.
+HeaderFilterRegex: '(include|src)/'
+
+# clang-tidy must not apply format fixes — that is clang-format's job.
+FormatStyle: file

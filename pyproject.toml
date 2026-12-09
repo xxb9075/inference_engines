@@ -1,0 +1,84 @@
+[project]
+name = "inference-engines"
+version = "0.1.0"
+description = "Study notes and experiment code for LLM inference engines"
+readme = "README.md"
+authors = [
+    { name = "Yuchen Xu", email = "xxb9075@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "huggingface-hub>=2.6.0",
+]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 120
+# Engine sources and their environments are third-party code. The root toolchain never formats or lints them.
+extend-exclude = ["engines/vllm/vllm", "engines/sglang/sglang", "engines/llama.cpp/llama.cpp", "engines/DeepInfer/DeepInfer", "engines/*/env", "archive"]
+
+[tool.ruff.lint]
+extend-select = ["I", "UP", "B", "SIM"]
+
+[tool.pyright]
+include = ["topics", "engines", "models"]
+exclude = ["engines/vllm/vllm", "engines/sglang/sglang", "engines/llama.cpp/llama.cpp", "engines/DeepInfer/DeepInfer", "engines/*/env", "**/.venv", "**/__pycache__"]
+# No diagnostics for an engine file that is open in the editor.
+ignore = ["engines/vllm/vllm", "engines/sglang/sglang", "engines/llama.cpp/llama.cpp", "engines/DeepInfer/DeepInfer", "engines/*/env"]
+
+# A script in engines/{engine}/src imports its engine. pyright resolves that import from the
+# editable source and from the environment of the engine, so that environment must be built
+# first (env/install.sh).
+[[tool.pyright.executionEnvironments]]
+root = "engines/vllm/src"
+extraPaths = ["engines/vllm/vllm", "engines/vllm/env/.venv/lib/python3.12/site-packages"]
+
+[[tool.pyright.executionEnvironments]]
+root = "engines/llama.cpp/src"
+extraPaths = ["engines/llama.cpp/llama.cpp/gguf-py", "engines/llama.cpp/env/.venv/lib/python3.12/site-packages"]
+
+[[tool.pyright.executionEnvironments]]
+root = "engines/sglang/src"
+extraPaths = ["engines/sglang/sglang/python", "engines/sglang/env/.venv/lib/python3.12/site-packages"]
+
+# The editor also reads the sources of an engine (go to definition). These entries resolve the imports
+# of an engine file to its own source and environment. pyright never checks these files (see exclude).
+[[tool.pyright.executionEnvironments]]
+root = "engines/vllm/vllm"
+extraPaths = ["engines/vllm/env/.venv/lib/python3.12/site-packages"]
+
+[[tool.pyright.executionEnvironments]]
+root = "engines/llama.cpp/llama.cpp"
+extraPaths = ["engines/llama.cpp/llama.cpp/gguf-py", "engines/llama.cpp/env/.venv/lib/python3.12/site-packages"]
+
+[[tool.pyright.executionEnvironments]]
+root = "engines/sglang/sglang/python"
+extraPaths = ["engines/sglang/env/.venv/lib/python3.12/site-packages"]
+
+[[tool.pyright.executionEnvironments]]
+root = "."
+
+[tool.pytest.ini_options]
+# Topic code is imported from the repository root, e.g. `topics.attention.flash_attention.src.{module}`.
+# The tests are the test_*.py files in the test/ directory of each engine and each topic.
+pythonpath = ["."]
+testpaths = ["topics", "engines"]
+# pytest must never collect the test suites of the engines themselves.
+norecursedirs = ["engines/vllm/vllm", "engines/sglang/sglang", "engines/llama.cpp/llama.cpp", "engines/DeepInfer/DeepInfer", "env", ".venv", "doc", "src"]
+markers = [
+    "engine: needs a running engine server and a GPU; deselected by default",
+]
+# importlib mode: test files in different units can share a basename, and no __init__.py is needed.
+addopts = "-m 'not engine' --import-mode=importlib"
+
+[tool.uv]
+# An application: uv installs the dependencies and builds no package of this repository.
+package = false
+# A uv-managed interpreter keeps the environment independent of the system and conda Pythons.
+python-preference = "only-managed"

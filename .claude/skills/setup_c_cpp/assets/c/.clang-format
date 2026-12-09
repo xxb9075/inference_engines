@@ -1,0 +1,5 @@
+---
+# Minimal C style. LLVM base (2-space, 80-col, right-aligned pointers `int *p`).
+# Override a key only on real disagreement, not preemptively.
+BasedOnStyle: LLVM
+ColumnLimit: 100

@@ -1,0 +1,29 @@
+{
+	// The repository folder: our code in topics/, the root uv environment, and the checks of /commit and /push.
+	"python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+	// Ruff formats and sorts the imports on save, with the configuration in pyproject.toml, as `ruff format` and `ruff check` in /commit.
+	"[python]": {
+		"editor.defaultFormatter": "charliermarsh.ruff",
+		"editor.formatOnSave": true,
+		"editor.codeActionsOnSave": { "source.organizeImports.ruff": "explicit" }
+	},
+	// C and C++ code of ours (none yet) is formatted on save with the .clang-format next to it (the setup_c_cpp skill).
+	// A file without a .clang-format above it is not formatted.
+	"[c]": { "editor.defaultFormatter": "ms-vscode.cpptools", "editor.formatOnSave": true },
+	"[cpp]": { "editor.defaultFormatter": "ms-vscode.cpptools", "editor.formatOnSave": true },
+	"[cuda-cpp]": { "editor.defaultFormatter": "ms-vscode.cpptools", "editor.formatOnSave": true },
+	"C_Cpp.formatting": "clangFormat",
+	"C_Cpp.clang_format_style": "file",
+	"C_Cpp.clang_format_fallbackStyle": "none",
+	// Pylance reads [tool.pyright] in pyproject.toml, as `pyright` in /push. Our checks do not use pylint.
+	// "pylint.enabled": false,
+	// The Test Explorer reads [tool.pytest.ini_options] in pyproject.toml, as `pytest` in /push.
+	"python.testing.pytestEnabled": true,
+	// The engines that we build have their own folders in the workspace.
+	"files.exclude": {
+		"engines/vllm": true,
+		"engines/llama.cpp": true,
+		"engines/sglang": true
+	},
+	"cmake.ignoreCMakeListsMissing": true
+}

@@ -1,0 +1,4 @@
+# Build output of an engine that is compiled on this machine (e.g. llama.cpp with CMake).
+*/env/build/
+# Raw tool output of a run. The record.json next to it is tracked.
+*/doc/records/**/raw/
