@@ -1,0 +1,39 @@
+{
+	// The llama.cpp folder: the submodule llama.cpp/ and our env/, doc/, src/, test/.
+	// env/install.sh makes the builds that we measure (env/build/cuda, env/build/cpu) and env/.venv:
+	// the CUDA 13.5 toolkit from pip and the Python of the conversion scripts.
+
+	// IntelliSense reads the flags and the macros (e.g. GGML_USE_CUDA) of env/build/cuda, the build that runs.
+	"C_Cpp.default.compileCommands": "${workspaceFolder}/env/build/cuda/compile_commands.json",
+
+	// CMake Tools makes one more build, env/build/vscode, with debug information for the debugger (launch.json).
+	// It configures only when you ask (CMake: Configure, CMake: Build), never when the folder opens.
+	"cmake.sourceDirectory": "${workspaceFolder}/llama.cpp",
+	"cmake.buildDirectory": "${workspaceFolder}/env/build/vscode",
+	// The presets of llama.cpp have no CUDA build for this toolkit.
+	"cmake.useCMakePresets": "never",
+	"cmake.configureOnOpen": false,
+	"cmake.generator": "Ninja",
+	// The same CUDA settings as env/install.sh. Only the build type is different.
+	"cmake.configureSettings": {
+		"CMAKE_BUILD_TYPE": "RelWithDebInfo",
+		"GGML_CUDA": "ON",
+		"CMAKE_CUDA_ARCHITECTURES": "89-real",
+		"CMAKE_CUDA_COMPILER": "${workspaceFolder}/env/.venv/lib/python3.12/site-packages/nvidia/cu13/bin/nvcc",
+		"CUDAToolkit_ROOT": "${workspaceFolder}/env/.venv/lib/python3.12/site-packages/nvidia/cu13",
+		"CMAKE_BUILD_RPATH": "${workspaceFolder}/env/.venv/lib/python3.12/site-packages/nvidia/cu13/lib"
+	},
+
+	// The conversion scripts (convert_hf_to_gguf.py, gguf-py) run with the Python of env/.venv.
+	"python.defaultInterpreterPath": "${workspaceFolder}/env/.venv/bin/python",
+	"ruff.exclude": ["llama.cpp/**", "env/**"],
+	"pylint.enabled": false,
+
+	// Never format or lint the code of the engine.
+	"editor.formatOnSave": false,
+	"C_Cpp.formatting": "disabled",
+	"C_Cpp.codeAnalysis.clangTidy.enabled": false,
+
+	// The builds and the environment are large and are not source.
+	"search.exclude": { "env/build": true, "env/.venv": true }
+}

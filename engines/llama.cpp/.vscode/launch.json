@@ -1,0 +1,56 @@
+{
+	// Debug the C and C++ code of llama.cpp with gdb. gdb stops in host code only, not in a CUDA kernel.
+	// First build the debug build: CMake: Configure, then CMake: Build Target with the program (env/build/vscode).
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"name": "llama.cpp: llama-completion, one prompt",
+			"type": "cppdbg",
+			"request": "launch",
+			"program": "${workspaceFolder}/env/build/vscode/bin/llama-completion",
+			"args": ["-m", "${input:gguf}", "-p", "The capital of France is", "-n", "16", "-no-cnv", "-ngl", "99", "--temp", "0"],
+			"cwd": "${workspaceFolder:inference_engines}",
+			"environment": [{ "name": "CUDA_VISIBLE_DEVICES", "value": "1" }],
+			"MIMode": "gdb",
+			"miDebuggerPath": "/usr/bin/gdb",
+			"setupCommands": [{ "text": "-enable-pretty-printing", "ignoreFailures": true }]
+		},
+		{
+			"name": "llama.cpp: llama-server, port 8080",
+			"type": "cppdbg",
+			"request": "launch",
+			"program": "${workspaceFolder}/env/build/vscode/bin/llama-server",
+			"args": ["-m", "${input:gguf}", "--port", "8080", "-ngl", "99"],
+			"cwd": "${workspaceFolder:inference_engines}",
+			"environment": [{ "name": "CUDA_VISIBLE_DEVICES", "value": "1" }],
+			"MIMode": "gdb",
+			"miDebuggerPath": "/usr/bin/gdb",
+			"setupCommands": [{ "text": "-enable-pretty-printing", "ignoreFailures": true }]
+		},
+		{
+			// Our script src/gguf_info.py, in the Python of env/.venv. It reads the f16 file of Qwen from the HF cache.
+			"name": "llama.cpp: gguf_info.py",
+			"type": "debugpy",
+			"request": "launch",
+			"program": "${workspaceFolder}/src/gguf_info.py",
+			"cwd": "${workspaceFolder:inference_engines}",
+			"python": "${workspaceFolder}/env/.venv/bin/python",
+			"justMyCode": false
+		},
+		{
+			// The conversion from a Hugging Face model to GGUF, in the Python of env/.venv.
+			"name": "llama.cpp: convert_hf_to_gguf.py, f16",
+			"type": "debugpy",
+			"request": "launch",
+			"program": "${workspaceFolder}/llama.cpp/convert_hf_to_gguf.py",
+			"args": ["${input:hfModel}", "--outtype", "f16", "--outfile", "${input:gguf}"],
+			"cwd": "${workspaceFolder:inference_engines}",
+			"python": "${workspaceFolder}/env/.venv/bin/python",
+			"justMyCode": false
+		}
+	],
+	"inputs": [
+		{ "id": "gguf", "type": "promptString", "description": "Path of the GGUF file" },
+		{ "id": "hfModel", "type": "promptString", "description": "Directory of the Hugging Face model (a snapshot in ~/.cache/huggingface/hub)" }
+	]
+}
