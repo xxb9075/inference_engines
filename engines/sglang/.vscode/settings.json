@@ -1,0 +1,14 @@
+{
+	// The SGLang folder: the submodule sglang/ and our env/, doc/, src/, test/.
+	"python.defaultInterpreterPath": "${workspaceFolder}/env/.venv/bin/python",
+	// Pylance takes the rest from [tool.pyright] in pyproject.toml of the repository, the same as `pyright` in /push:
+	// the import paths of src/ and of the engine source, and no diagnostics for the engine.
+	// Ruff lints our src/ and test/ with pyproject.toml of the repository. It never touches the engine.
+	"ruff.exclude": ["sglang/**", "env/**"],
+	// No format on save in this folder: the engine must not change. /commit formats our src/ and test/.
+	"editor.formatOnSave": false,
+	"pylint.enabled": false,
+	// The environment of the engine is large.
+	"search.exclude": { "env/.venv": true },
+	"cmake.ignoreCMakeListsMissing": true
+}

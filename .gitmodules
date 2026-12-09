@@ -2,6 +2,10 @@
 	path = engines/vllm/vllm
 	url = https://github.com/xxb9075/vllm.git
 	branch = main
+[submodule "sglang"]
+	path = engines/sglang/sglang
+	url = https://github.com/xxb9075/sglang.git
+	branch = main
 [submodule "llama.cpp"]
 	path = engines/llama.cpp/llama.cpp
 	url = https://github.com/xxb9075/llama.cpp.git

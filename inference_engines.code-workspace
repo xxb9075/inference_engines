@@ -1,11 +1,11 @@
 {
-	// One folder for the repository and one folder per engine that we build here.
+	// One folder for the repository and one folder per engine that has a built environment here.
+	// SGLang joins when engines/sglang/env/ exists: its folder settings point at that environment.
 	// Each engine folder has its own .vscode/settings.json: its interpreter, its CMake build, and no formatting.
 	"folders": [
 		{ "name": "inference_engines", "path": "." },
 		{ "name": "vllm", "path": "engines/vllm" },
-		{ "name": "llama.cpp", "path": "engines/llama.cpp" },
-		{ "name": "sglang", "path": "engines/sglang" }
+		{ "name": "llama.cpp", "path": "engines/llama.cpp" }
 	],
 	// Settings for all folders, and the settings that VS Code reads only at this level (window scope).
 	"settings": {

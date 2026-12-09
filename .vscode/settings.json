@@ -19,11 +19,11 @@
 	// "pylint.enabled": false,
 	// The Test Explorer reads [tool.pytest.ini_options] in pyproject.toml, as `pytest` in /push.
 	"python.testing.pytestEnabled": true,
-	// The engines that we build have their own folders in the workspace.
+	// The engines that have their own folder in the workspace are hidden here, so that each file shows once.
+	// SGLang and DeepInfer have no environment yet, so they stay visible under engines/.
 	"files.exclude": {
 		"engines/vllm": true,
-		"engines/llama.cpp": true,
-		"engines/sglang": true
+		"engines/llama.cpp": true
 	},
 	"cmake.ignoreCMakeListsMissing": true
 }
