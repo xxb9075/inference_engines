@@ -1,3 +1,7 @@
+[submodule "vllm"]
+	path = engines/vllm/vllm
+	url = https://github.com/xxb9075/vllm.git
+	branch = main
 [submodule "DeepInfer"]
 	path = engines/DeepInfer/DeepInfer
 	url = https://github.com/xxb9075/DeepInfer.git

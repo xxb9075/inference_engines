@@ -1,0 +1,35 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			// The LLM class runs EngineCore in this process, so breakpoints in the scheduler and the KV cache manager stop.
+			"name": "vLLM: offline_generate.py, engine in process",
+			"type": "debugpy",
+			"request": "launch",
+			"program": "${workspaceFolder}/src/offline_generate.py",
+			"python": "${workspaceFolder}/env/.venv/bin/python",
+			"cwd": "${workspaceFolder:inference_engines}",
+			"env": {
+				"CUDA_VISIBLE_DEVICES": "1",
+				"VLLM_ENABLE_V1_MULTIPROCESSING": "0"
+			},
+			"justMyCode": false,
+			"console": "integratedTerminal"
+		},
+		{
+			// The server always runs EngineCore in a separate process (asyncio needs it), and debugpy attaches to it.
+			// --enforce-eager turns off torch.compile and CUDA graphs, so the model step runs line by line.
+			"name": "vLLM: serve, eager",
+			"type": "debugpy",
+			"request": "launch",
+			"module": "vllm.entrypoints.cli.main",
+			"args": ["serve", "Qwen/Qwen2.5-1.5B-Instruct", "--port", "8000", "--enforce-eager"],
+			"python": "${workspaceFolder}/env/.venv/bin/python",
+			"cwd": "${workspaceFolder:inference_engines}",
+			"env": { "CUDA_VISIBLE_DEVICES": "1" },
+			"subProcess": true,
+			"justMyCode": false,
+			"console": "integratedTerminal"
+		}
+	]
+}
