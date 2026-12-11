@@ -9,18 +9,19 @@
 Add a row for each figure that a later figure can reuse (e.g. the token-by-token decode strip, the block table of the KV cache).
 
 ## Real shapes to shrink from
-The running example is the model of the vLLM usage runs, `Qwen/Qwen2.5-1.5B-Instruct`. The values are from its `config.json` in the Hugging Face cache and from the vLLM log in `engines/vllm/doc/architecture.md`.
+The running example is the model of the vLLM usage runs, `Qwen/Qwen3.5-2B` at the revision of `models/catalog.toml`. The values are from its `config.json` in the Hugging Face cache and from the vLLM log in `engines/vllm/doc/architecture.md`. The model is hybrid: every fourth layer is full attention, and the others are Gated DeltaNet layers with a state of fixed size.
 
 | Tensor / buffer | Real shape and dtype | Small example used in figures |
 |---|---|---|
-| Hidden state of one token | `[1536]`, `bfloat16` | `[4]` |
-| Layers | 28 | 2 |
-| Query heads, key-value heads, head dimension | 12, 2, 128 | 4, 2, 2 |
-| Key or value of one token in one layer | `[2, 128]` (key-value heads, head dimension), `bfloat16` | `[2, 2]` |
-| KV cache of one token, all layers | `2 x 28 x 2 x 128` values = 28,672 bytes | `2 x 2 x 2 x 2` values |
-| One KV block of vLLM | 64 tokens = 1,835,008 bytes | 4 tokens |
-| KV cache of the server | 10400 blocks = 665,600 tokens = 17.77 GiB | 8 blocks |
-| Context limit, vocabulary | 32768 tokens, 151936 entries | 16 tokens, 8 entries |
+| Hidden state of one token | `[2048]`, `bfloat16` | `[4]` |
+| Layers | 24: 6 full attention, 18 Gated DeltaNet | 4: 1 full attention, 3 Gated DeltaNet |
+| Query heads, key-value heads, head dimension (full attention) | 8, 2, 256 | 4, 2, 2 |
+| Key or value of one token in one full-attention layer | `[2, 256]` (key-value heads, head dimension), `bfloat16` | `[2, 2]` |
+| KV cache of one token, all full-attention layers | `2 x 6 x 2 x 256` values = 12,288 bytes | `2 x 1 x 2 x 2` values |
+| State of one Gated DeltaNet layer, one request | `[16, 128, 128]` in `float32` plus a convolution state = 1,085,440 bytes, for any length | `[2, 2, 2]` |
+| One KV block of vLLM | 576 tokens = 1,179,648 bytes per layer, the size of one padded state | 4 tokens |
+| KV cache of the server | 2300 blocks = 15.16 GiB | 8 blocks |
+| Context limit, vocabulary | 262144 tokens, 248320 entries | 16 tokens, 8 entries |
 
 ## Vocabulary and colour assignments in use
 | Term | Symbol on canvas | Colour role |

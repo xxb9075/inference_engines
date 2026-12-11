@@ -10,14 +10,17 @@ This file defines the structure and the writing rules for every note and documen
 │   ├── CLAUDE.md             # this file: documentation rules
 │   ├── architecture.md       # the sole design document: scope, modules, every decision and its reason
 │   ├── implementation/       # implementation documents: how one part of the repository itself works and runs (git_workflow.md, models.md)
+│   ├── walkthrough/          # walkthroughs: the steps to work through one section of todo.md (01_vllm_bringup.md), gitignored
 │   └── todo.md               # the learning plan and its status
 ├── engines/{engine}/doc/     # the notes of one engine
 │   ├── architecture.md       # engine architecture: the map of one request, the usage, the modules
 │   ├── {module}.md           # module study note: one module of the engine in depth (e.g. scheduler.md)
-│   └── figures/, records/
+│   ├── figures/, records/
+│   └── videos/               # one HyperFrames project per video (`teach_videolize`), gitignored by `doc/.gitignore`
 └── topics/{topic}/doc/       # the note of one technique or model architecture; topics nest (`topics/CLAUDE.md`)
     ├── {topic}.md            # topic note: intro, theory, the engines, experiment, optional parts
     ├── figures/, records/
+    ├── videos/               # gitignored, as for an engine
     └── papers/               # gitignored
 ```
 
@@ -34,6 +37,7 @@ An engine directory and a topic directory have the same three directories of our
 | `engines/{engine}/doc/architecture.md` | the engine as a whole: the path of one request, its modules, how we build and run it | the inside of one module: link to its study note |
 | `engines/{engine}/doc/{module}.md` | one module of the engine in depth, and what we measured or changed on it | the details of a technique: link to the topic |
 | `doc/implementation/{subject}.md` | how one part of the repository's own machinery works, its setup, and the commands to run it | design decisions (link to `doc/architecture.md`), status, secrets |
+| `doc/walkthrough/{nn}_{section}.md` | the steps to work through one section of `todo.md`: what to watch, what to run, what to look at, the prediction of the author and what the run showed, which note to check | the numbers and the explanations of the note (link to the note) |
 | `doc/todo.md` | tasks and their status | explanations, details |
 
 - Status, schedule, and progress live only in `todo.md`.
@@ -199,6 +203,7 @@ For `## Implementation in Inference Engines`:
 For `## Experiment`:
 
 - **One question per experiment, and the prediction before the result.** A run that only confirms what nobody doubted teaches nothing.
+- **Each experiment has four facts**: its purpose, its environment, its command, and its outcome. The purpose is the question and the claim that needs the answer. The environment is the machine and the device, the commit of the engine, the model and its revision, the settings, and the date. The outcome is the values of the run and the file that holds the raw output. A reader can then run the experiment again and compare.
 - **Procedures are commands.** Give the exact command in a code block and the expected result after it.
 - **A measured number names its run.** Give the date, the commit of the engine when one took part, the model, and the record file in `records/`.
 - **Pitfalls stay with the procedure.** Put the failure, the misleading symptom, and the fix next to the command that they concern.
@@ -316,6 +321,55 @@ The module of `doc/architecture.md` that the subject belongs to links to the doc
 - **Procedures are commands that were run.** Give the exact command in a code block and the result after it.
 - **Explain an external tool as far as the procedure needs it**, with `file:line` in its installed package or in a submodule.
 - **Never write a secret.** Name the file that holds a token, never its value or the account behind it.
+
+### Walkthrough (`doc/walkthrough/{nn}_{section}.md`)
+
+| Purpose | Audience | Update |
+|---|---|---|
+| a guided path through one section of `todo.md`: watch, predict, run, look, check, correct the note | the author during a study session | a task gets its steps when it starts. A finished file stays for a new check after a pin move. |
+
+`{nn}` is the number of the section in `todo.md` and `{section}` is its short name (e.g. `01_vllm_bringup.md`). A section without a number gets the next free number in `todo.md` when its walkthrough starts.
+
+A walkthrough teaches one or more notes, and it can have a video. The note, the walkthrough, and the video of one section have the same order, the section order of the note type:
+
+| Note that the section fills | Order of the steps and of the video chapters |
+|---|---|
+| Engine architecture, module study note | what the thing is, where it sits on the engine map, the files, each mechanism in the order that a request meets it, the experiment, the takeaways |
+| Topic note | why the technique exists, the theory with no engine in it, our implementation, where the engine holds it, ideal against real, the experiment |
+
+```markdown
+# Walkthrough [nn]. [Section] - [What the steps do]
+
+**Last Updated**: YYYY-MM-DD
+**Notes**: [the notes that the walkthrough teaches, as links]
+**Video**: [the render in `doc/videos/<slug>/handover/` of the engine or the topic]     # when the section has one
+
+[1 paragraph: the todo section, the tasks covered today, the note that owns the results]
+
+## Before you start              # the environment, the GPU, the debug configs
+## Task: [task]                  # one per task of the section, in todo order
+### Step N. [Question]           # Watch, Predict, Run, Look at (breakpoints at file:line), Observed, Check, Commit
+## Done when                     # the condition that closes the tasks
+```
+
+| Field of a step | Holds |
+|---|---|
+| **Watch** | the chapter of the video, by its question, that prepares the step |
+| **Predict** | a question, then one line that the author writes before the run |
+| **Run** | the command or the name of the debug config |
+| **Look at** | the log lines, or the breakpoints as `file:line` with what to print |
+| **Observed** | one line that the author writes after the run |
+| **Check** | the note section that holds the result |
+| **Commit** | the change to the note that the step leaves in git |
+
+**Writing style**
+
+- **One question per step.** The heading is the question, and the step ends with the note section that answers it.
+- **Link, do not repeat.** A step names the note section that holds a number. When a run differs, the note gets the correction.
+- **Breakpoints are `file:line` at the pin**, with what to print in the Debug Console.
+- **The agent runs first, the author confirms.** An agent writes the steps and the note, with the values of its own run. Each experiment in the note has its four facts (For `## Experiment`), so the author can run it again. The agent leaves `Predict` and `Observed` empty. The author predicts, runs the step, and writes what the run showed.
+- **One step, one commit.** Git ignores the walkthrough, so the proof of a step is in the note. The author confirms the values of the note section against the new run, or corrects them with the date of that run. The author then commits that section alone, with its code and its tests.
+- **The video explains, and the walkthrough makes the author act.** A video chapter ends with a card that names the step to run. A video lives in `doc/videos/<slug>/` of the engine or the topic that owns its note, and the `.gitignore` of that `doc/` ignores `videos/`. The rules of a video are in `.claude/skills/teach_videolize/reference.md`.
 
 ### Task management (`todo.md`)
 

@@ -44,7 +44,7 @@ All commands run from the repository root.
 | Driver | 580.196.07, reports CUDA 13.0 | header of `nvidia-smi` |
 | Compilers | gcc 15.2.0 for C and C++, nvcc 13.5.79 for CUDA, CMake 4.2.3, Ninja 1.13.2, ccache 4.12.3 | `--version` of each tool |
 | Engine | llama.cpp at `1579b0254`, the release tag `v1.1.1`, version `1.1.1-dev (build 12977, commit 1579b0254)` | `llama-server --version` |
-| Model | `Qwen/Qwen2.5-1.5B-Instruct`, the model of the vLLM note, as the f16 GGUF file of `Qwen/Qwen2.5-1.5B-Instruct-GGUF` | the Hugging Face repository of Qwen |
+| Model | `Qwen/Qwen2.5-1.5B-Instruct`, the first model of the vLLM note, as the f16 GGUF file of `Qwen/Qwen2.5-1.5B-Instruct-GGUF` | the Hugging Face repository of Qwen |
 
 ```mermaid
 flowchart LR

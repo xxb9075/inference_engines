@@ -7,6 +7,7 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 ## Stage 1: bring-up and structure of vLLM and llama.cpp
 
 ### 1. vLLM: bring-up and basic profiling (`engines/vllm/`)
+- [~] Run each command and script of `engines/vllm/doc/entrypoints.md` by hand, and correct the note where a result differs
 - [ ] Try the memory and context settings of `vllm serve` (`--gpu-memory-utilization`, `--max-model-len`) and record what the startup log changes
 - [ ] Measure a vLLM baseline with `vllm bench serve` (TTFT, TPOT, throughput) under a fixed protocol and write the profile record
 
@@ -151,6 +152,8 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 ## vLLM: bring-up and basic profiling
 - [√] Run offline batched inference with the `LLM` class in `engines/vllm/src/offline_generate.py` (2026-12-03)
 - [√] Check a running server through its HTTP API in `engines/vllm/test/test_openai_server.py` (2026-12-03)
+- [√] Write `engines/vllm/doc/entrypoints.md`: each way to use vLLM (the `LLM` class, `AsyncLLM`, `vllm serve`, `run-batch`, the CLI clients) and its parameters, with one script for each in `src/` (2026-12-08)
+- [√] Move the vLLM note to Qwen3.5-2B and measure its startup, KV cache, tests, benchmark command, and attention backends again (2026-12-08)
 
 ## llama.cpp: bring-up and basic profiling
 - [√] Read the model shape and the KV cache size of a GGUF file with `gguf-py` in `engines/llama.cpp/src/gguf_info.py` (2026-12-07)

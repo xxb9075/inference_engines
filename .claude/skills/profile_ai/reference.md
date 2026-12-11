@@ -13,7 +13,7 @@ The platform spec is in `.claude/skills/teach_ai_system/reference.md`. There is 
 | DeepInfer | not reachable: the hardware is not supported (`doc/architecture.md`, decision 10) |
 
 ## Workloads and their fixed input sets
-No input set is fixed yet. The first one belongs to the workload "chat serving of `Qwen/Qwen2.5-1.5B-Instruct`" (`teach_ai_system/reference.md`). When a run fixes a set, keep the file in `engines/vllm/doc/records/inputs/` and add a row here with its checksum.
+No input set is fixed yet. The first one belongs to the workload "chat serving of `Qwen/Qwen3.5-2B`" (`teach_ai_system/reference.md`). When a run fixes a set, keep the file in `engines/vllm/doc/records/inputs/` and add a row here with its checksum.
 
 ## Tools per stage
 Use the user-level `references/nvidia_gpu.md` of this skill for the general CUDA tools. The table gives what exists on this machine. Only `vllm bench serve` was run in this project, one time as a command check (`engines/vllm/doc/architecture.md`, Benchmark of a running server). Check each other command with `--help` before its first run. `vllm bench <type> --help=all` prints every argument.

@@ -43,4 +43,4 @@ No `profile_ai` record exists yet. Records will be in `topics/{topic}/doc/record
 ## Measured behaviour already written down
 | Op | Report | Result to anchor to |
 |---|---|---|
-| Attention of `Qwen/Qwen2.5-1.5B-Instruct` in vLLM | `engines/vllm/doc/architecture.md` | vLLM selected `FLASH_ATTN` (FlashAttention 2) for all 28 layers. No timing yet. |
+| Attention of `Qwen/Qwen3.5-2B` in vLLM | `engines/vllm/doc/architecture.md` | vLLM selected `FLASH_ATTN` (FlashAttention 2) for the 6 full-attention layers and `GDN_ATTN` for the 18 Gated DeltaNet layers. No timing yet. |

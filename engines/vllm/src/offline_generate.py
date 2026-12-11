@@ -1,7 +1,8 @@
-"""Offline batched inference with the vLLM ``LLM`` class.
+"""Complete raw text prompts with ``LLM.generate``: no chat template, several samples per prompt.
 
-This script imports vLLM, so it runs with the Python of the vLLM environment,
-not with the root environment. From the repository root:
+``LLM.generate`` sends the text to the model as it is. ``offline_chat.py`` shows ``LLM.chat``, which applies the
+chat template first. The script imports vLLM, so it runs with the Python of the vLLM environment. From the
+repository root:
 
     CUDA_VISIBLE_DEVICES=1 engines/vllm/env/.venv/bin/python engines/vllm/src/offline_generate.py
 """
@@ -9,14 +10,12 @@ not with the root environment. From the repository root:
 import argparse
 import time
 
+from catalog import model_ref
 from vllm import LLM, SamplingParams
-from vllm.renderers.chat_utils import ChatCompletionMessageParam
 
-QUESTIONS = (
-    "What does a KV cache store? Answer in one sentence.",
-    "Why is attention quadratic in the sequence length? Answer in one sentence.",
-    "What is continuous batching? Answer in one sentence.",
-    "What does FlashAttention change? Answer in one sentence.",
+PROMPTS = (
+    "The KV cache of a transformer decoder stores",
+    "Continuous batching lets an inference server",
 )
 
 
@@ -26,43 +25,41 @@ def parse_args() -> argparse.Namespace:
     Returns:
         The parsed arguments.
     """
-    parser = argparse.ArgumentParser(description="Offline batched inference with the vLLM LLM class.")
-    parser.add_argument("--model", default="Qwen/Qwen2.5-1.5B-Instruct")
-    parser.add_argument("--max-tokens", type=int, default=64)
+    parser = argparse.ArgumentParser(description="Complete raw text prompts with LLM.generate.")
+    parser.add_argument("--n", type=int, default=2, help="samples per prompt")
+    parser.add_argument("--max-tokens", type=int, default=32)
     parser.add_argument("--max-model-len", type=int, default=4096)
-    parser.add_argument(
-        "--gpu-memory-utilization",
-        type=float,
-        default=0.5,
-        help="Fraction of the GPU memory that vLLM takes for the weights and the KV cache.",
-    )
+    parser.add_argument("--gpu-memory-utilization", type=float, default=0.5)
     return parser.parse_args()
 
 
 def main() -> None:
-    """Load the model once, answer all questions in one batch, and print each reply."""
+    """Load the model, sample ``n`` completions of each prompt in one batch, and print them."""
     args = parse_args()
+    repo, revision = model_ref()
     llm = LLM(
-        model=args.model,
+        model=repo,
+        revision=revision,
         max_model_len=args.max_model_len,
         gpu_memory_utilization=args.gpu_memory_utilization,
+        language_model_only=True,
     )
-    # Temperature 0 selects the most probable token, so two runs give the same text.
-    sampling = SamplingParams(temperature=0.0, max_tokens=args.max_tokens)
-    conversations: list[list[ChatCompletionMessageParam]] = [
-        [{"role": "user", "content": question}] for question in QUESTIONS
-    ]
+    # A fixed seed makes the random samples repeat from run to run. logprobs=1 returns the log probability of
+    # each sampled token.
+    sampling = SamplingParams(n=args.n, temperature=0.8, top_p=0.95, seed=0, max_tokens=args.max_tokens, logprobs=1)
 
     start = time.perf_counter()
-    outputs = llm.chat(conversations, sampling, use_tqdm=False)
+    outputs = llm.generate(list(PROMPTS), sampling, use_tqdm=False)
     elapsed = time.perf_counter() - start
 
     generated = 0
-    for question, output in zip(QUESTIONS, outputs, strict=True):
-        completion = output.outputs[0]
-        generated += len(completion.token_ids)
-        print(f"Q: {question}\nA: {completion.text.strip()}\n")
-    print(f"{len(outputs)} prompts, {generated} generated tokens, {elapsed:.2f} s for the batch")
+    for output in outputs:
+        print(f"prompt ({len(output.prompt_token_ids or [])} tokens): {output.prompt!r}")
+        for sample in output.outputs:
+            generated += len(sample.token_ids)
+            print(f"  [{sample.index}] {sample.finish_reason}, cumulative logprob {sample.cumulative_logprob:.2f}:")
+            print(f"      {sample.text.strip()!r}")
+    print(f"{len(outputs)} prompts x {args.n} samples, {generated} generated tokens, {elapsed:.2f} s for the batch")
 
 
 if __name__ == "__main__":

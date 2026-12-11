@@ -33,7 +33,7 @@ The paths exist at the pinned commits (checked 2026-12-03). The driver of each e
 - Decode produces one token per step and reads all earlier tokens. The KV cache trades memory for that repeated work, so memory management of the KV cache is the centre of an engine.
 - The cost of attention grows with the length of the context, in compute and in KV memory. Each efficient attention variant bounds one of the two.
 - A note is true only at a pin. The engines land many commits each day, so a claim without a commit has no meaning.
-- On the study machine one RTX 4090 has 24 GiB. In the vLLM usage runs the server gave 17.77 GiB of it to the KV cache of a model with 2.97 GiB of weights.
+- On the study machine one RTX 4090 has 24 GiB. In the vLLM usage runs the server gave 15.16 GiB of it to the KV cache of a model with 4.18 GiB of weights (Qwen3.5-2B).
 
 ## Check the shape is real
 ```bash

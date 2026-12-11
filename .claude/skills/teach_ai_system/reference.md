@@ -6,7 +6,7 @@ The platform is one workstation, the study machine. The general platform file is
 ## Workloads
 | Workload | Metric | Target | Duty cycle | State and phases | Accuracy budget |
 |---|---|---|---|---|---|
-| Chat serving of `Qwen/Qwen2.5-1.5B-Instruct` with vLLM on one GPU | time to first token, tokens per second per request, total tokens per second | none set: the study compares settings, it has no product target | interactive, set by the load generator | prefill, then decode with the KV cache as state | no change of weights: `bfloat16` as shipped |
+| Chat serving of `Qwen/Qwen3.5-2B` with vLLM on one GPU, thinking off | time to first token, tokens per second per request, total tokens per second | none set: the study compares settings, it has no product target | interactive, set by the load generator | prefill, then decode with the KV cache and the Gated DeltaNet states as state | no change of weights: `bfloat16` as shipped |
 
 Add a row when a run fixes a new workload (a larger model, two GPUs, another engine).
 
@@ -41,8 +41,8 @@ No `profile_ai` record exists yet. Records will be in `doc/records/profiles/<run
 ## Measured behaviour already written down
 | Workload | Device | Report | Result to anchor to |
 |---|---|---|---|
-| Startup of `vllm serve` with `Qwen/Qwen2.5-1.5B-Instruct` | GPU 1 | `engines/vllm/doc/architecture.md` | 34 s to a healthy server with the weights in the cache, 13.20 s of engine initialization |
-| Memory of the same server | GPU 1 | `engines/vllm/doc/architecture.md` | 2.97 GiB for the model, 17.77 GiB for 10400 KV blocks, 22487 MiB in use by `nvidia-smi` |
+| Startup of `vllm serve` with `Qwen/Qwen3.5-2B` | GPU 1 | `engines/vllm/doc/architecture.md` | 26.2 s to a healthy server with the weights and the Triton kernels in their caches, 7.30 s of engine initialization |
+| Memory of the same server | GPU 1 | `engines/vllm/doc/architecture.md` | 4.18 GiB for the model, 15.16 GiB for 2300 KV blocks of 576 tokens, 21,649 MiB in use by `nvidia-smi` |
 
 ## Lever notes
 | Dir | Level | Lever on this project | Gap class it closes | Evidence (path) |

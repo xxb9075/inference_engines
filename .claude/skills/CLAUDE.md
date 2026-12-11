@@ -78,6 +78,8 @@ Keep `SKILL.md` under 300 lines, only include general skill description and usag
 
 Project skills (`SKILL.md` and `reference.md` in this directory): `familiarize`, `sync`, `commit`, `push`, `pr`, `review_pr`, `address_pr`, `release`, `pull_upstream`, `update_docs`, `update_todo`. `setup_python` and `setup_c_cpp` are generic and have no reference. Git and project housekeeping; each `SKILL.md` carries its own trigger.
 
+`learn_task` is the project skill of the study. It prepares one task of `doc/todo.md` as a package: the note with its documented experiments, the code and tests, the walkthrough, and the video plan. After one review with the user it generates the video and its slides. It calls the skills of the table below and adds no format of its own.
+
 The study uses the teach series first. User skills that have a project reference here, by the step of the learning cycle (`doc/architecture.md`) that uses them:
 
 | Step | Skill | One line |

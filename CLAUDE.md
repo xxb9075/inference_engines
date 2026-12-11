@@ -8,7 +8,7 @@ A personal workbench for LLM inference engines, with three uses: study the engin
 
 ```
 inference_engines/
-├── doc/          # architecture.md, todo.md, implementation/ (git workflow, models), and the writing rules for all notes
+├── doc/          # architecture.md, todo.md, implementation/ (git workflow, models), walkthrough/ (the steps of each todo section, gitignored), and the writing rules for all notes
 ├── engines/      # {engine}/: {engine} (the submodule), env, doc (architecture, module study notes), src, test
 ├── topics/       # {topic}/: doc ({topic}.md, the one note, with figures, records, papers), src, test, and nested sub-topics
 ├── models/       # catalog.toml (the models of the notes, each at a pinned revision) and src/fetch.py

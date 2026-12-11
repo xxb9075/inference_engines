@@ -1,6 +1,6 @@
 # inference_engines - A workbench for the study of LLM inference engines
 
-**Last Updated**: 2026-12-08
+**Last Updated**: 2026-12-11
 
 This repository is one person's workbench for LLM inference engines. The subject is the path from a model and a stream of requests to tokens at low cost. Four open-source engines are the worked examples: vLLM, SGLang, llama.cpp, and DeepInfer. The repository has three uses.
 
@@ -104,6 +104,7 @@ Steps for a topic. Each step fills one part of the one note, `topics/{topic}/doc
 | 19 | An engine and a topic keep their measurement records in their own `doc/records/` directory. Git tracks `record.json` and ignores the `raw/` directory next to it. Papers are in `doc/papers/` of the topic, and git ignores them. | All run output and all papers in `archive/`. | A number in a note must trace to a file, and the record is small. Raw traces are large and can be made again. A paper is not ours to redistribute, so the note links to it. |
 | 20 | Topics nest. A family of techniques is a topic, and its members are sub-topics inside it (e.g. `topics/attention/flash_attention/`). Every level has the same `doc/`, `src/`, `test/`. | A flat list of topics. A fixed set of category directories that hold no note. | The techniques come in families that share a problem and a baseline (the attention kernels, the memory of the KV cache). The note of the family holds the shared part one time, and a sub-topic starts from it. Code that the members share goes to the `src/` of the family. A category directory without a note has no place for the shared part. |
 | 21 | Code for one engine lives in `engines/{engine}/src/` and `test/`, also when it serves an experiment of a topic. `topics/{topic}/src/` holds code that needs no engine (our own implementation) and code that compares several engines. The topic note links to the engine script, and the record stays with the topic. | A topic experiment that drives one engine over HTTP lives in the topic. | Each engine then has one home for all code that depends on it, so a pin move checks one directory. A script for one engine can move from the HTTP API to the Python API and keep its place. Topic code then depends only on our code or on several engines alike. |
+| 22 | The steps to work through a todo section are a walkthrough in `doc/walkthrough/`, one file per section, separate from the notes. A step gives the goal, the command or the debug config, what to look at, and the note section to check. The walkthrough and the video of a section follow the section order of the note that they teach. The author writes a prediction before each run, and each step ends in one commit of the note. A video lives in `doc/videos/` of the engine or the topic that owns its note, and git ignores it. | A walkthrough section in each note. Only the task line in `todo.md`. | A note is a summary of results, and a walkthrough is a procedure for the reader. In one file, the procedure repeats the results and the two go out of step. A task line names the result, not the path to it. One file per todo section follows the plan and links to the note for each number. A finished walkthrough stays for a new check after a pin move. One order for the note, the steps, and the video lets each one serve as the index of the other two. Git ignores the walkthrough, so the commit of the note is the proof that the author ran the step. |
 
 ## Structure
 
@@ -113,7 +114,7 @@ inference_engines/
 ├── README.md               # external entry point
 ├── pyproject.toml          # root uv application: dev tools and tool configuration
 ├── uv.lock, .python-version
-├── doc/                    # architecture.md, todo.md, implementation/ (git workflow, models), and the writing rules for all notes
+├── doc/                    # architecture.md, todo.md, implementation/ (git workflow, models), walkthrough/ (the steps of each todo section, gitignored), and the writing rules for all notes
 ├── engines/                # one directory per engine: {engine}/ (submodule), env/, doc/, src/, test/
 ├── topics/                 # one directory per technique, nested by family: doc/ (the one note, figures, records), src/, test/
 ├── models/                 # catalog.toml (each model at a pinned revision) and src/fetch.py; the weights stay in the HF cache

@@ -28,7 +28,8 @@ extend-select = ["I", "UP", "B", "SIM"]
 
 [tool.pyright]
 include = ["topics", "engines", "models"]
-exclude = ["engines/vllm/vllm", "engines/sglang/sglang", "engines/llama.cpp/llama.cpp", "engines/DeepInfer/DeepInfer", "engines/*/env", "**/.venv", "**/__pycache__"]
+# A video project in doc/videos is local (gitignored). Its probe scripts run with the Python of an engine.
+exclude = ["engines/vllm/vllm", "engines/sglang/sglang", "engines/llama.cpp/llama.cpp", "engines/DeepInfer/DeepInfer", "engines/*/env", "**/doc/videos", "**/.venv", "**/__pycache__"]
 # No diagnostics for an engine file that is open in the editor.
 ignore = ["engines/vllm/vllm", "engines/sglang/sglang", "engines/llama.cpp/llama.cpp", "engines/DeepInfer/DeepInfer", "engines/*/env"]
 
