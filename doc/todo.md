@@ -33,9 +33,7 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
   - [ ] llama.cpp: study `llama_decode` from the batch to the logits and the sampler chain, in `decode.md`
 
 #### KV cache (`topics/kv_cache/`)
-- [ ] Write the theory of `kv_cache.md`: prefill and decode, what a decoder caches, and its size per token with MHA, GQA, and MQA
-- [ ] Implement a small decoder with and without a KV cache in `src/`, with a test that compares the two
-- [ ] Read where vLLM and llama.cpp hold the KV cache of one request, and check the size formula against both startup logs
+- [ ] Read where llama.cpp holds the KV cache of one request, and check the size formula against its startup log
 - **KV cache management** (`paged_attention/`, `prefix_caching/`, `kv_offload/`)
   - [ ] Write the theory of `paged_attention.md`: static allocation, fragmentation, the block table, and copy-on-write
   - [ ] vLLM: study KVCacheConfig from planning to the GPU KV cache tensors in `kv_cache_manager.md`, and explain the KV cache size that the server log reports (B8 to B11)
@@ -228,3 +226,8 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 ## vLLM: engine loop and model step
 - [√] Study the busy loop of EngineCore and how a request becomes a `Request`, in `engine_core.md` (B5 to B7) (2026-12-14)
 - [√] Study Model Runner V2 from the scheduler output to the output token, in `model_runner.md` (B16, B17, B19) (2026-12-14)
+
+## KV cache
+- [√] Write the theory of `kv_cache.md`: prefill and decode, what a decoder caches, and its size per token with MHA, GQA, and MQA (2026-12-14)
+- [√] Implement a small decoder with and without a KV cache in `src/`, with a test that compares the two (2026-12-14)
+- [√] Read where vLLM holds the KV cache of one request, and check the size formula against its startup log (2026-12-14)

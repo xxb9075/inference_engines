@@ -1,6 +1,6 @@
 # vLLM - Architecture
 
-**Last Updated**: 2026-12-11
+**Last Updated**: 2026-12-13
 **Commit**: `vllm` at `4cc0dd4cb9` (`v0.35.0`)
 
 vLLM is the first engine of the study, and each topic is read here first. This note is about vLLM as a whole: where its code is, and how we build and run it on the study machine. Paths in this note start at `engines/vllm/` or, for a citation of vLLM code, at `engines/vllm/vllm/`.
@@ -119,6 +119,7 @@ engines/vllm/
 │   ├── trace_summary.py           # reads a trace: the time line, the steps, the functions per directory and per family
 │   ├── probe_step_fn.py           # prints the step function, the scheduler, and the executor of the in-process engine
 │   ├── probe_kv_groups.py         # prints the KV cache groups and the tokens of the prompt
+│   ├── probe_kv_cache.py          # prints the KV cache tensors and the rows that one request wrote, for the KV cache topic
 │   ├── probe_lib.py               # the helpers that the probes below share
 │   ├── probe_engine_core.py       # starts the server with wraps around 14 methods of the engine loop (engine_core.md)
 │   ├── probe_model_runner.py      # starts the server with wraps around 14 methods of the model runner (model_runner.md)
@@ -556,7 +557,7 @@ One step makes two calls. `execute_model` (`model_runner.py:1865`) runs the forw
 
 A later step has 1 token and hidden states `[1, 2048]`. The size 32 of the first step comes from `cudagraph_capture_sizes` of the startup log (1, 2, 4, 8, 16, 24, 32, 40, …). It is the next entry after 26.
 
-The forward pass has three branches. A full CUDA graph replays without a call of the model (`model_runner.py:2180`). A piecewise graph runs through `run_pw_graph` (`:2214`). The eager branch calls the Python `forward` of the model (`:2219`). A CUDA graph is a recorded list of GPU kernels, and a replay starts them without Python. In the default run, the functions of both graph branches started (`ModelCudaGraphManager.run_fullgraph`, `CudaGraphManager.run_pw_graph`, `BreakableCUDAGraphWrapper.__call__`). The `forward` of the attention layer, of the MLP, and of the linear layers did not start. Which step used which branch was not traced.
+The forward pass has three branches. A full CUDA graph replays without a call of the model (`model_runner.py:2180`). A piecewise graph runs through `run_pw_graph` (`:2214`). The eager branch calls the Python `forward` of the model (`:2219`). A CUDA graph is a recorded list of GPU kernels, and a replay starts them without Python. In the default run, the functions of both graph branches started (`ModelCudaGraphManager.run_fullgraph`, `CudaGraphManager.run_pw_graph`, `BreakableCUDAGraphWrapper.__call__`). The `forward` of the attention layer, of the MLP, and of the linear layers did not start. The probe of the KV cache topic shows the branch of each step: the first step of a request ran the piecewise graph, and the decode steps gave no Python call ([kv_cache.md](../../../topics/kv_cache/doc/kv_cache.md), "One step: write, then read").
 
 Some layer code still ran in Python in the default run: `unified_attention_with_output` and `qwen_gdn_attention_core`. The graph has breaks at these calls (inferred from the function list and from the name `BreakableCUDAGraphWrapper`). A breakpoint in the `forward` of a layer (e.g. `vllm/model_executor/models/qwen3_next.py:471`) stops only with `--enforce-eager`. The debug config "vLLM: serve, eager" sets that flag.
 
@@ -570,7 +571,7 @@ The study plan has eight families of techniques. A family is not one directory. 
 
 | Family | Main files | Config | Functions on the path of the plain request | Topic |
 |---|---|---|---|---|
-| KV cache | scheduler side: `vllm/v1/core/kv_cache_manager.py:132`, `block_pool.py:107`, `kv_cache_planning.py:1339`. Worker side: `vllm/v1/worker/gpu/block_table.py:34`, `vllm/v1/worker/extensible_kv_cache.py:77` | `vllm/config/cache.py` | 95, on the path | `topics/kv_cache/` |
+| KV cache | scheduler side: `vllm/v1/core/kv_cache_manager.py:132`, `block_pool.py:107`, `kv_cache_planning.py:1339`. Worker side: `vllm/v1/worker/gpu/block_table.py:34`, `vllm/v1/worker/extensible_kv_cache.py:77` | `vllm/config/cache.py` | 95, on the path | [kv_cache.md](../../../topics/kv_cache/doc/kv_cache.md) |
 | Attention | the layer `vllm/model_executor/layers/attention/attention.py:256`, the selector `vllm/v1/attention/selector.py:111`, the backends in `vllm/v1/attention/backends/` (`flash_attn.py:396`, `gdn_attn.py:131`, `registry.py:34`) | `--attention-backend` | 60, on the path | `topics/attention/` |
 | Scheduling | `vllm/v1/core/sched/scheduler.py:103`, `async_scheduler.py:10`, `request_queue.py:76` | `vllm/config/scheduler.py:24` | 43, on the path | `topics/continuous_batching/` |
 | Compilation | `vllm/compilation/backends.py:787` (the `torch.compile` backend), `cuda_graph.py:144`, `vllm/v1/worker/gpu/cudagraph_utils.py:660` | `vllm/config/compilation.py:508` | 10, on the path (the CUDA graph) | `topics/compilation/` |
