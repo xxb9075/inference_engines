@@ -10,9 +10,6 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 - **Bring-up and basic profiling**
   - [ ] Try the memory and context settings of `vllm serve` (`--gpu-memory-utilization`, `--max-model-len`) and record what the startup log changes
   - [ ] Measure a vLLM baseline with `vllm bench serve` (TTFT, TPOT, throughput) under a fixed protocol and write the profile record
-- **Structure** (`doc/architecture.md`)
-  - [ ] Follow one chat request from the API server through EngineCore and the worker to the token stream (B1, B2, B4, B12)
-  - [ ] Map each topic family (attention, KV cache, scheduling, quantization, speculative decoding, compilation, parallelism, MoE) to its modules
 
 ### llama.cpp (`engines/llama.cpp/`)
 - **Bring-up and basic profiling**
@@ -218,6 +215,10 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 - [√] Write `engines/vllm/doc/entrypoints.md`: each way to use vLLM (the `LLM` class, `AsyncLLM`, `vllm serve`, `run-batch`, the CLI clients) and its parameters, with one script for each in `src/` (2026-12-08)
 - [√] Move the vLLM note to Qwen3.5-2B and measure its startup, KV cache, tests, benchmark command, and attention backends again (2026-12-08)
 - [√] Run each command and script of `engines/vllm/doc/entrypoints.md` by hand, and correct the note where a result differs (2026-12-13)
+
+## vLLM: structure
+- [√] Follow one chat request from the API server through EngineCore and the worker to the token stream (B1, B2, B4, B12) (2026-12-13)
+- [√] Map each topic family (attention, KV cache, scheduling, quantization, speculative decoding, compilation, parallelism, MoE) to its modules (2026-12-13)
 
 ## llama.cpp: bring-up and basic profiling
 - [√] Read the model shape and the KV cache size of a GGUF file with `gguf-py` in `engines/llama.cpp/src/gguf_info.py` (2026-12-07)

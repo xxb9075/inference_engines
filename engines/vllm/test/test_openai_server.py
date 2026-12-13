@@ -83,3 +83,48 @@ def test_stream_matches_non_stream(engine_base_url: str, model: str) -> None:
     The stream path detokenizes the output in pieces, and the other path detokenizes it once.
     """
     assert _chat_stream(engine_base_url, model) == _chat(engine_base_url, model)["choices"][0]["message"]["content"]
+
+
+def _stream_chunks(engine_base_url: str, model: str) -> list[dict[str, Any]]:
+    """Send one chat request as a stream with a usage chunk, and return the JSON of each server-sent event."""
+    payload = {
+        "model": model,
+        "messages": MESSAGES,
+        "temperature": 0.0,
+        "max_tokens": 64,
+        "stream": True,
+        "stream_options": {"include_usage": True},
+    }
+    request = urllib.request.Request(
+        f"{engine_base_url}/v1/chat/completions",
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    chunks = []
+    with urllib.request.urlopen(request, timeout=60) as response:
+        for line in response:
+            data = line.decode().removeprefix("data: ").strip()
+            if data and data != "[DONE]":
+                chunks.append(json.loads(data))
+    return chunks
+
+
+def test_stream_has_role_text_finish_and_usage_chunks(engine_base_url: str, model: str) -> None:
+    """A stream is one role chunk, the text chunks, one finish chunk, and one usage chunk, in this order.
+
+    The role chunk has no text, and the usage chunk has no choice. Each text chunk carries one token or more,
+    so the count of the text chunks is not larger than ``completion_tokens``.
+    """
+    chunks = _stream_chunks(engine_base_url, model)
+    first, body, finish, usage_chunk = chunks[0], chunks[1:-2], chunks[-2], chunks[-1]
+
+    assert first["choices"][0]["delta"]["role"] == "assistant"
+    assert not first["choices"][0]["delta"].get("content")
+    assert all(chunk["choices"][0]["finish_reason"] is None for chunk in [first, *body])
+    assert finish["choices"][0]["finish_reason"] in ("stop", "length")
+    assert usage_chunk["choices"] == []
+
+    usage = usage_chunk["usage"]
+    text_chunks = [chunk for chunk in body if chunk["choices"][0]["delta"].get("content")]
+    assert usage["total_tokens"] == usage["prompt_tokens"] + usage["completion_tokens"]
+    assert 0 < len(text_chunks) <= usage["completion_tokens"]
