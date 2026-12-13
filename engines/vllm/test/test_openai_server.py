@@ -128,3 +128,37 @@ def test_stream_has_role_text_finish_and_usage_chunks(engine_base_url: str, mode
     text_chunks = [chunk for chunk in body if chunk["choices"][0]["delta"].get("content")]
     assert usage["total_tokens"] == usage["prompt_tokens"] + usage["completion_tokens"]
     assert 0 < len(text_chunks) <= usage["completion_tokens"]
+
+
+def test_same_seed_repeats_a_sampled_reply(engine_base_url: str, model: str) -> None:
+    """At temperature 0.8, two requests with the same seed return the same text.
+
+    The sampler takes its random numbers from the seed of the request and the position of the token,
+    so a sampled reply does not depend on the requests before it.
+    """
+    payload = {"model": model, "messages": MESSAGES, "temperature": 0.8, "seed": 7, "max_tokens": 24}
+    first = _post(f"{engine_base_url}/v1/chat/completions", payload)["choices"][0]["message"]["content"]
+    second = _post(f"{engine_base_url}/v1/chat/completions", payload)["choices"][0]["message"]["content"]
+
+    assert first
+    assert first == second
+
+
+def test_server_answers_after_a_closed_stream(engine_base_url: str, model: str) -> None:
+    """A client that closes its stream early does not block the next request.
+
+    The server aborts the request of the closed stream, and the engine removes it from its batch.
+    """
+    payload = {"model": model, "messages": MESSAGES, "temperature": 0.0, "max_tokens": 256, "stream": True}
+    request = urllib.request.Request(
+        f"{engine_base_url}/v1/chat/completions",
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        for _ in range(4):
+            response.readline()
+
+    choice = _chat(engine_base_url, model)["choices"][0]
+    assert choice["message"]["content"]
+    assert choice["finish_reason"] in ("stop", "length")

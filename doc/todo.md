@@ -28,10 +28,8 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 
 #### Runtime (`engines/{engine}/doc/`)
 - **Engine loop**
-  - [ ] vLLM: study the busy loop of EngineCore and how a request becomes a `Request`, in `engine_core.md` (B5 to B7)
   - [ ] llama.cpp: study the slots and the task loop of `llama-server`, in `server.md`
 - **Model step**
-  - [ ] vLLM: study Model Runner V2 from the scheduler output to the output token, in `model_runner.md` (B16, B17, B19)
   - [ ] llama.cpp: study `llama_decode` from the batch to the logits and the sampler chain, in `decode.md`
 
 #### KV cache (`topics/kv_cache/`)
@@ -226,3 +224,7 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 - [√] Write the theory of `inference_basics.md`: the generation loop, one decoder step of Qwen3.5-2B, prefill against decode, and TTFT, TPOT, and throughput (2026-12-13)
 - [√] Map each step of the theory to its code in vLLM, with links to the engine notes (2026-12-13)
 - [√] Predict TTFT from the prompt length and TPOT from the weight bytes, then measure both on one vLLM server (2026-12-13)
+
+## vLLM: engine loop and model step
+- [√] Study the busy loop of EngineCore and how a request becomes a `Request`, in `engine_core.md` (B5 to B7) (2026-12-14)
+- [√] Study Model Runner V2 from the scheduler output to the output token, in `model_runner.md` (B16, B17, B19) (2026-12-14)

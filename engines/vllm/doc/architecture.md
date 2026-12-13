@@ -110,17 +110,25 @@ engines/vllm/
 │   └── .venv/                     # gitignored
 ├── doc/
 │   ├── architecture.md            # this note
-│   └── entrypoints.md             # each way to use vLLM, its parameters, and our script for it
+│   ├── entrypoints.md             # each way to use vLLM, its parameters, and our script for it
+│   ├── engine_core.md             # the busy loop of EngineCore, and how a message becomes a Request
+│   └── model_runner.md            # Model Runner V2: from the scheduler output to one token per request
 ├── src/                           # one script per way to use vLLM (entrypoints.md, Structure), and the probes of this note
 │   ├── probe_trace.py             # starts the server with wraps around 18 methods, and writes one line per call
 │   ├── probe_client.py            # sends two warm-up requests and the marked request, and writes the time of each chunk
 │   ├── trace_summary.py           # reads a trace: the time line, the steps, the functions per directory and per family
 │   ├── probe_step_fn.py           # prints the step function, the scheduler, and the executor of the in-process engine
 │   ├── probe_kv_groups.py         # prints the KV cache groups and the tokens of the prompt
+│   ├── probe_lib.py               # the helpers that the probes below share
+│   ├── probe_engine_core.py       # starts the server with wraps around 14 methods of the engine loop (engine_core.md)
+│   ├── probe_model_runner.py      # starts the server with wraps around 14 methods of the model runner (model_runner.md)
+│   ├── probe_loop_client.py       # sends the requests of one scenario: single, two, abort, seed
+│   ├── loop_summary.py            # reads an event file of the two probes and prints the tables of the two notes
+│   ├── probe_gumbel.py            # calls the sampling kernel on a 4-token vocabulary and compares it with softmax
 │   ├── probe_decoder_step.py      # prints the stages of one model call with their shapes, for the inference basics topic
 │   └── metrics_delta.py           # prints what the latency histograms counted between two copies of /metrics
 └── test/
-    └── test_openai_server.py      # four checks of a running server through its HTTP API
+    └── test_openai_server.py      # six checks of a running server through its HTTP API
 ```
 
 The Python package has 3,993 files with 1,648,276 lines (counted on 2026-12-11, "Trace of one chat request"). The tree below gives the lines of each directory that this note names. One chat request ran functions in 153 of the files.
@@ -239,7 +247,7 @@ With the server of "Online serving" up, the root pytest runs the tests of `test/
 ENGINE_BASE_URL=http://127.0.0.1:8000 uv run pytest -m engine engines/vllm
 ```
 
-The four tests passed on 2026-12-11. The first three passed on 2026-12-08 also. The first test compares two code paths of the server: `usage.prompt_tokens` of a chat completion must equal `count` of the `/tokenize` endpoint for the same messages. The second test sends one request two times at temperature 0 and expects the same text. The third test sends the request as a stream and expects the text of the request without a stream. The fourth test reads the chunks of a stream. It expects one chunk with the role, then the chunks with text, then the finish reason, then the usage. Without `ENGINE_BASE_URL` the tests skip, and `uv run pytest` without `-m engine` deselects them.
+The six tests passed on 2026-12-13. The first four passed on 2026-12-11 also, and the first three on 2026-12-08. The first test compares two code paths of the server: `usage.prompt_tokens` of a chat completion must equal `count` of the `/tokenize` endpoint for the same messages. The second test sends one request two times at temperature 0 and expects the same text. The third test sends the request as a stream and expects the text of the request without a stream. The fourth test reads the chunks of a stream. It expects one chunk with the role, then the chunks with text, then the finish reason, then the usage. The fifth test sends a request with `temperature` 0.8 and a seed two times and expects the same text ([model_runner.md](model_runner.md)). The sixth test closes a stream early and expects a normal reply to the next request ([engine_core.md](engine_core.md)). Without `ENGINE_BASE_URL` the tests skip, and `uv run pytest` without `-m engine` deselects them.
 
 ### Offline inference
 
@@ -503,6 +511,8 @@ So two steps are in flight. While the GPU computes step N, the scheduler prepare
 
 This has a cost at the end of a request. When the stop token arrives, one more step is in flight. The last four scheduler calls of the run are: `update [248046]` with the finish reason `stop`, `schedule {}` that reports the finished request, `update [198]` that gives no output, and `update []`. The scheduler drops the token of a finished request (`vllm/v1/core/sched/scheduler.py:2484`). So the model sampled 44 tokens, and the reply has 43.
 
+The study note [engine_core.md](engine_core.md) holds the details: the fields of a `Request`, each call of the step function for this request, a second request that joins, an abort, and the time that the batch queue saves.
+
 ### Scheduler and KV cache manager (`vllm/v1/core/`)
 
 The scheduler decides which tokens of which requests run in the next step, and the KV cache manager gives each request its blocks. The input is a `Request` (`vllm/v1/request.py:63`), and after each step a `ModelRunnerOutput`. The output is a `SchedulerOutput` (`vllm/v1/core/sched/output.py:245`) for the model runner and an `EngineCoreOutput` for the frontend. The main files are `vllm/v1/core/sched/scheduler.py:103` (`Scheduler`, in a file of 4,127 lines), `vllm/v1/core/sched/async_scheduler.py:10` (`AsyncScheduler`, the class of this run), `vllm/v1/core/kv_cache_manager.py:132`, and `vllm/v1/core/block_pool.py:107`.
@@ -551,6 +561,8 @@ The forward pass has three branches. A full CUDA graph replays without a call of
 Some layer code still ran in Python in the default run: `unified_attention_with_output` and `qwen_gdn_attention_core`. The graph has breaks at these calls (inferred from the function list and from the name `BreakableCUDAGraphWrapper`). A breakpoint in the `forward` of a layer (e.g. `vllm/model_executor/models/qwen3_next.py:471`) stops only with `--enforce-eager`. The debug config "vLLM: serve, eager" sets that flag.
 
 The model class of the run is `Qwen3_5ForConditionalGeneration` (`vllm/models/qwen3_5/nvidia/model.py:841`). Its 24 language layers and their backends are in "Online serving".
+
+The study note [model_runner.md](model_runner.md) follows the first two steps of this request through each stage, with the shape and the values of each tensor, the graph mode of each step, and the sampling kernel.
 
 ### Topic families
 
