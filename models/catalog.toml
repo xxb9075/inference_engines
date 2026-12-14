@@ -22,3 +22,9 @@ repo = "Qwen/Qwen2.5-1.5B-Instruct-GGUF"
 revision = "91cad51170dc346986eccefdc2dd33a9da36ead9"
 files = ["qwen2.5-1.5b-instruct-fp16.gguf"]
 used_by = ["llama.cpp"]
+
+[models.gpt_oss_20b]
+repo = "openai/gpt-oss-20b"
+revision = "6cee5e81ee83917806bbde320786a8fb61efebee"
+files = ["*.json", "*.jinja", "model-*.safetensors"]
+used_by = ["vllm"]

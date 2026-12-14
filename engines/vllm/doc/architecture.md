@@ -129,6 +129,7 @@ engines/vllm/
 │   ├── probe_decoder_step.py      # prints the stages of one model call with their shapes, for the inference basics topic
 │   ├── probe_linear_kernels.py    # prints the product function of a linear layer and the cuBLAS kernel of each product, for the GEMM topic
 │   ├── probe_attention.py         # prints the attention backend of each layer, one attention call, and the time and the kernels of the attention up to 260,000 tokens, for the attention topic
+│   ├── probe_swa_blocks.py        # counts the blocks of one request in each KV cache group of a model with sliding window layers, for the codesign topic
 │   └── metrics_delta.py           # prints what the latency histograms counted between two copies of /metrics
 └── test/
     └── test_openai_server.py      # six checks of a running server through its HTTP API
@@ -465,6 +466,7 @@ The functions of one request come from the summary of "The trace": the parts "Fu
 |---|---|---|---|
 | `Qwen/Qwen2.5-1.5B-Instruct` | 2026-12-03 to 2026-12-08 | serving, tests, offline batch, benchmark, three attention backends | nothing found. Replaced by Qwen3.5-2B, a newer family. |
 | `Qwen/Qwen3.5-2B` | 2026-12-08 to 2026-12-11 | every way of [entrypoints.md](entrypoints.md), tests, benchmark, three attention backends, the thinking mode with `--reasoning-parser qwen3`, the trace of one request with and without `--enforce-eager` | not tried: images, tool calls, multi-token prediction |
+| `openai/gpt-oss-20b` | 2026-12-13 | the load of the MXFP4 weights on one RTX 4090 (13.8 GiB), requests up to 65,536 tokens through the `LLM` class, with and without the hybrid KV cache manager ([codesign](../../../topics/codesign/doc/codesign.md#experiment)) | not tried: the server, the chat template, tool calls. Start with `HF_HUB_OFFLINE=1`. The repository has two other weight files (27.5 GB) that the catalog leaves out, and vLLM may download them without it (not tried). |
 
 ### Pitfalls
 

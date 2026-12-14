@@ -1,0 +1,94 @@
+{
+  "hybrid": false,
+  "num_blocks": 1808,
+  "groups": [
+    {
+      "group": 0,
+      "manager": "FullAttentionManager",
+      "sliding_window": null,
+      "layers": 24,
+      "block_size": 64,
+      "page_size_bytes": 3145728,
+      "specs": [
+        "AttentionSpec"
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "context": 256,
+      "prompt": 248,
+      "generated": 8,
+      "steps": 9,
+      "blocks_last": [
+        4
+      ],
+      "blocks_peak": [
+        4
+      ],
+      "bytes_last": [
+        12582912
+      ]
+    },
+    {
+      "context": 1024,
+      "prompt": 1016,
+      "generated": 8,
+      "steps": 9,
+      "blocks_last": [
+        16
+      ],
+      "blocks_peak": [
+        16
+      ],
+      "bytes_last": [
+        50331648
+      ]
+    },
+    {
+      "context": 4096,
+      "prompt": 4088,
+      "generated": 8,
+      "steps": 9,
+      "blocks_last": [
+        64
+      ],
+      "blocks_peak": [
+        64
+      ],
+      "bytes_last": [
+        201326592
+      ]
+    },
+    {
+      "context": 16384,
+      "prompt": 16376,
+      "generated": 8,
+      "steps": 10,
+      "blocks_last": [
+        256
+      ],
+      "blocks_peak": [
+        256
+      ],
+      "bytes_last": [
+        805306368
+      ]
+    },
+    {
+      "context": 65536,
+      "prompt": 65528,
+      "generated": 8,
+      "steps": 16,
+      "blocks_last": [
+        1024
+      ],
+      "blocks_peak": [
+        1024
+      ],
+      "bytes_last": [
+        3221225472
+      ]
+    }
+  ]
+}

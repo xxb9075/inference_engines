@@ -1,0 +1,120 @@
+{
+  "hybrid": true,
+  "num_blocks": 3632,
+  "groups": [
+    {
+      "group": 0,
+      "manager": "SlidingWindowManager",
+      "sliding_window": 128,
+      "layers": 12,
+      "block_size": 64,
+      "page_size_bytes": 1572864,
+      "specs": [
+        "AttentionSpec"
+      ]
+    },
+    {
+      "group": 1,
+      "manager": "FullAttentionManager",
+      "sliding_window": null,
+      "layers": 12,
+      "block_size": 64,
+      "page_size_bytes": 1572864,
+      "specs": [
+        "AttentionSpec"
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "context": 256,
+      "prompt": 248,
+      "generated": 8,
+      "steps": 9,
+      "blocks_last": [
+        3,
+        4
+      ],
+      "blocks_peak": [
+        4,
+        4
+      ],
+      "bytes_last": [
+        4718592,
+        6291456
+      ]
+    },
+    {
+      "context": 1024,
+      "prompt": 1016,
+      "generated": 8,
+      "steps": 9,
+      "blocks_last": [
+        3,
+        16
+      ],
+      "blocks_peak": [
+        16,
+        16
+      ],
+      "bytes_last": [
+        4718592,
+        25165824
+      ]
+    },
+    {
+      "context": 4096,
+      "prompt": 4088,
+      "generated": 8,
+      "steps": 9,
+      "blocks_last": [
+        3,
+        64
+      ],
+      "blocks_peak": [
+        64,
+        64
+      ],
+      "bytes_last": [
+        4718592,
+        100663296
+      ]
+    },
+    {
+      "context": 16384,
+      "prompt": 16376,
+      "generated": 8,
+      "steps": 10,
+      "blocks_last": [
+        3,
+        256
+      ],
+      "blocks_peak": [
+        256,
+        256
+      ],
+      "bytes_last": [
+        4718592,
+        402653184
+      ]
+    },
+    {
+      "context": 65536,
+      "prompt": 65528,
+      "generated": 8,
+      "steps": 16,
+      "blocks_last": [
+        3,
+        1024
+      ],
+      "blocks_peak": [
+        258,
+        1024
+      ],
+      "bytes_last": [
+        4718592,
+        1610612736
+      ]
+    }
+  ]
+}
