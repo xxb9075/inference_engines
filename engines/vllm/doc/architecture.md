@@ -116,7 +116,9 @@ engines/vllm/
 │   ├── probe_client.py            # sends two warm-up requests and the marked request, and writes the time of each chunk
 │   ├── trace_summary.py           # reads a trace: the time line, the steps, the functions per directory and per family
 │   ├── probe_step_fn.py           # prints the step function, the scheduler, and the executor of the in-process engine
-│   └── probe_kv_groups.py         # prints the KV cache groups and the tokens of the prompt
+│   ├── probe_kv_groups.py         # prints the KV cache groups and the tokens of the prompt
+│   ├── probe_decoder_step.py      # prints the stages of one model call with their shapes, for the inference basics topic
+│   └── metrics_delta.py           # prints what the latency histograms counted between two copies of /metrics
 └── test/
     └── test_openai_server.py      # four checks of a running server through its HTTP API
 ```

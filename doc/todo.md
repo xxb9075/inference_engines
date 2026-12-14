@@ -22,9 +22,7 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 ## Stage 2: common foundations, each read in vLLM and in llama.cpp
 
 ### Inference basics (`topics/inference_basics/`)
-- [ ] Write the theory of `inference_basics.md`: the generation loop, one decoder step of Qwen3.5-2B, prefill against decode, and TTFT, TPOT, and throughput
-- [ ] Map each step of the theory to its code in vLLM and in llama.cpp, with links to the engine notes
-- [ ] Predict TTFT from the prompt length and TPOT from the weight bytes, then measure both on one vLLM server
+- [ ] Map each step of the theory to its code in llama.cpp, with links to the engine notes
 
 ### Inference engine
 
@@ -223,3 +221,8 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 ## llama.cpp: bring-up and basic profiling
 - [√] Read the model shape and the KV cache size of a GGUF file with `gguf-py` in `engines/llama.cpp/src/gguf_info.py` (2026-12-07)
 - [√] Check a running `llama-server` through its HTTP API in `engines/llama.cpp/test/test_openai_server.py` (2026-12-07)
+
+## Inference basics
+- [√] Write the theory of `inference_basics.md`: the generation loop, one decoder step of Qwen3.5-2B, prefill against decode, and TTFT, TPOT, and throughput (2026-12-13)
+- [√] Map each step of the theory to its code in vLLM, with links to the engine notes (2026-12-13)
+- [√] Predict TTFT from the prompt length and TPOT from the weight bytes, then measure both on one vLLM server (2026-12-13)
