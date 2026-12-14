@@ -4,6 +4,7 @@
 
 # IDE context
 .vscode/
+*.code-workspace
 
 # Project artifacts
 archive/

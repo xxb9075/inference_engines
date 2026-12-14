@@ -92,7 +92,7 @@ git branch -D notes/kv_cache                           # -D: a squash merge neve
 | Goal | Commands |
 |---|---|
 | Start a session | `git switch main && git pull --ff-only origin main`, then `git submodule status`. A line that starts with `+` means that a submodule is not at its pin. |
-| See what changed in the engines | `/pull_upstream`. It reports a digest and changes nothing. |
+| See what changed in the engines | `/pull-upstream`. It reports a digest and changes nothing. |
 | Move a pin | `git -C engines/<engine>/<engine> fetch upstream tag <tag>`, `git -C engines/<engine>/<engine> checkout <tag>`, `git -C engines/<engine>/<engine> push origin refs/tags/<tag>` (the fork must have the pinned commit), then `git add engines/<engine>/<engine>`. Build the environment again, check the citations, and commit the move alone as `[chore]`. |
 | Change engine code for study | `git -C engines/vllm/vllm switch -c study/<topic>`, then commit inside the submodule. `git submodule update engines/vllm/vllm` returns to the pin. |
 | Back up a study branch | `git -C engines/vllm/vllm push -u origin study/<topic>`. It goes to the fork, never to the original project. |
@@ -109,6 +109,6 @@ Use this flow when more people work on the repository. `main` then changes only 
 | Commit on the branch | `/commit` |
 | Run the checks and push the branch | `/push` |
 | Open the pull request (squash and merge only) | `/pr` |
-| Read and answer the review | `/review_pr`, `/address_pr` |
+| Read and answer the review | `/review-pr`, `/address-pr` |
 
 Before the first use, log `gh` in to `xxb9075` (`gh auth login`, then `gh auth switch --user xxb9075`). `/push` refuses to push `main`, so it is not part of the solo flow.

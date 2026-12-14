@@ -132,7 +132,7 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 
 ### Models of the cloud
 - **Attention of large models** (`topics/attention/`)
-  - [ ] Analyze the FlashAttention kernel with `teach_ai_kernel` on the RTX 4090, in `flash_attention/`
+  - [ ] Analyze the FlashAttention kernel with `teach-ai-kernel` on the RTX 4090, in `flash_attention/`
   - [ ] Study MLA: low-rank compression, matrix absorption, and decoupled RoPE, in `mla/` (A5)
   - [ ] Study sparse attention with its memory pool, in `sparse_attention/` (A6)
   - [ ] Study sliding-window attention with its memory pool, in `sliding_window_attention/` (A6)
@@ -195,7 +195,7 @@ The landed tasks keep the hierarchy of the plan: a stage, then a master topic, t
 - [√] Create the root uv application with ruff, pyright, and pytest (2026-12-03)
 - [√] Build the vLLM environment from the submodule and serve one chat request (2026-12-03)
 - [√] Build llama.cpp for CUDA and for the CPU in `engines/llama.cpp/env/install.sh`, and serve one chat request with `llama-server` (2026-12-07)
-- [√] Read the first digest of the original projects (`pull_upstream`) and pin vLLM, llama.cpp, and SGLang to their latest release tags (2026-12-08)
+- [√] Read the first digest of the original projects (`pull-upstream`) and pin vLLM, llama.cpp, and SGLang to their latest release tags (2026-12-08)
 - [√] Pin the models of the notes in `models/catalog.toml`, with the download script `models/src/fetch.py` (2026-12-08)
 
 ## Stage 1: bring-up and structure of vLLM and llama.cpp

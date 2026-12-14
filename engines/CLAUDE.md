@@ -46,7 +46,7 @@ engines/{engine}/
 - **Cite at the pin.** A claim about engine code gives the path from the submodule root with a line number, and the note header gives the commit.
 - **Manage a submodule only with the commands of git.** `git submodule` adds, updates, and removes one. `git mv` moves one, and it updates `.gitmodules` and the link to the git data of the submodule. Never edit `.gitmodules` or `.git/modules/` by hand, and never move the directory of a submodule with `mv`.
 - **The root pins a release tag of the original project.** A project without releases (DeepInfer) pins a commit of its default branch. Never stage a pin that points to a branch of ours. A reader must find the pinned commit in the original project, and the fork must have the tag.
-- **Move a pin as its own change.** Use the `pull_upstream` skill to see what changed. After the move, build the environment of that engine again and check the citations of its notes in `engines/` and in `topics/`.
+- **Move a pin as its own change.** Use the `pull-upstream` skill to see what changed. After the move, build the environment of that engine again and check the citations of its notes in `engines/` and in `topics/`.
 - **The agent files of the original project win inside a submodule.** `vllm/vllm`, `llama.cpp/llama.cpp`, and `sglang/sglang/docs` carry their own `CLAUDE.md` or `AGENTS.md`. Follow them for work inside that tree.
 
 After a new clone of this repository, each submodule needs its second remote and the tags. The forks carry no tags, and vLLM takes its version from the tags.
@@ -98,7 +98,7 @@ git submodule foreach 'git fetch upstream --tags'
 
 ### Track
 
-- **`pull_upstream` makes the digest.** Each run reports, for each engine: the commit range since the pin, the merged and pending pull requests, the issues, and what is relevant for the study. The digest is an answer in the session. No file stores it, because GitHub holds the history of the project.
+- **`pull-upstream` makes the digest.** Each run reports, for each engine: the commit range since the pin, the merged and pending pull requests, the issues, and what is relevant for the study. The digest is an answer in the session. No file stores it, because GitHub holds the history of the project.
 - **Keep only what needs an action.** A pull request or an issue that we follow becomes a task in `doc/todo.md` with its link. A change that touches a module that we studied is checked in the study note of that module.
 - **A digest does not move the pin.** The digest recommends a move or not. The user decides.
 
@@ -154,4 +154,4 @@ git submodule update engines/vllm/vllm        # back to the pin
 - [../doc/CLAUDE.md](../doc/CLAUDE.md): the skeletons of the engine architecture note and of the module study note
 - [vllm/doc/architecture.md](vllm/doc/architecture.md): the vLLM build, the serve command, offline inference, and the measured startup
 - [llama.cpp/doc/architecture.md](llama.cpp/doc/architecture.md): the llama.cpp builds, the serve command, the GGUF file, and the measured startup
-- [../doc/implementation/git_workflow.md](../doc/implementation/git_workflow.md): the commands of a pin move. The monitor list and the digest rules are in the local reference of `pull_upstream` (`.claude/skills/`, gitignored)
+- [../doc/implementation/git_workflow.md](../doc/implementation/git_workflow.md): the commands of a pin move. The monitor list and the digest rules are in the local reference of `pull-upstream` (`.claude/skills/`, gitignored)

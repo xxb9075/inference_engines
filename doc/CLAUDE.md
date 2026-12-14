@@ -17,7 +17,7 @@ This file defines the structure and the writing rules for every note and documen
 │   ├── architecture.md       # engine architecture: the map of one request, the usage, the modules
 │   ├── {module}.md           # module study note: one module of the engine in depth (e.g. scheduler.md)
 │   ├── figures/, records/
-│   └── videos/               # one HyperFrames project per video (`teach_videolize`), gitignored by `doc/.gitignore`
+│   └── videos/               # one HyperFrames project per video (`teach-videolize`), gitignored by `doc/.gitignore`
 └── topics/{topic}/doc/       # the note of one technique or model architecture; topics nest (`topics/CLAUDE.md`)
     ├── {topic}.md            # topic note: intro, theory, the engines, experiment, optional parts
     ├── figures/, records/
@@ -370,7 +370,7 @@ A walkthrough teaches one or more notes, and it can have a video. The note, the 
 - **Breakpoints are `file:line` at the pin**, with what to print in the Debug Console.
 - **The agent runs first, the author confirms.** An agent writes the steps and the note, with the values of its own run. Each experiment in the note has its four facts (For `## Experiment`), so the author can run it again. The agent leaves `Predict` and `Observed` empty. The author predicts, runs the step, and writes what the run showed.
 - **One step, one commit.** Git ignores the walkthrough, so the proof of a step is in the note. The author confirms the values of the note section against the new run, or corrects them with the date of that run. The author then commits that section alone, with its code and its tests.
-- **The video explains, and the walkthrough makes the author act.** A video chapter ends with a card that names the step to run. A video lives in `doc/videos/<slug>/` of the engine or the topic that owns its note, and the `.gitignore` of that `doc/` ignores `videos/`. The rules of a video are in the local project reference of `teach_videolize` (`.claude/skills/`, not tracked).
+- **The video explains, and the walkthrough makes the author act.** A video chapter ends with a card that names the step to run. A video lives in `doc/videos/<slug>/` of the engine or the topic that owns its note, and the `.gitignore` of that `doc/` ignores `videos/`. The rules of a video are in the local project reference of `teach-videolize` (`.claude/skills/`, not tracked).
 
 ### Task management (`todo.md`)
 

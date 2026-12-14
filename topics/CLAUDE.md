@@ -87,7 +87,7 @@ The configuration is in the root `pyproject.toml`. Run from the repository root:
 uv run ruff format . && uv run ruff check . --fix && uv run pyright
 ```
 
-Native code (C, C++, CUDA) is not planned. If a topic needs it, it follows the `setup_c_cpp` skill: clang-format and clang-tidy, with their configuration files in the `src/` of the topic.
+Native code (C, C++, CUDA) is not planned. If a topic needs it, it follows the `setup-c-cpp` skill: clang-format and clang-tidy, with their configuration files in the `src/` of the topic.
 
 ## Document reference
 
