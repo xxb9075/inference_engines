@@ -128,6 +128,7 @@ engines/vllm/
 │   ├── probe_gumbel.py            # calls the sampling kernel on a 4-token vocabulary and compares it with softmax
 │   ├── probe_decoder_step.py      # prints the stages of one model call with their shapes, for the inference basics topic
 │   ├── probe_linear_kernels.py    # prints the product function of a linear layer and the cuBLAS kernel of each product, for the GEMM topic
+│   ├── probe_attention.py         # prints the attention backend of each layer, one attention call, and the time and the kernels of the attention up to 260,000 tokens, for the attention topic
 │   └── metrics_delta.py           # prints what the latency histograms counted between two copies of /metrics
 └── test/
     └── test_openai_server.py      # six checks of a running server through its HTTP API

@@ -91,9 +91,6 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 ### Model architecture
 
 #### Attention (`topics/attention/`)
-- [ ] Write the theory of `attention.md`: the cost of full attention in prefill and in decode, and the map of the kernels and the algorithm variants
-- [ ] Implement the baseline full attention in `topics/attention/src/`, with a test against `scaled_dot_product_attention` of PyTorch
-- [ ] Read how vLLM selects and calls the attention backend of Qwen3.5-2B, and measure the attention part of a long prompt
 - **FlashAttention** (`flash_attention/`)
   - [ ] Write the theory of FlashAttention: tiling and online softmax (v1), the work split (v2), and the asynchronous pipeline (v3, Hopper only) (A1 to A3)
   - [ ] Implement tiled attention with online softmax in plain tensor operations in `flash_attention/src/`, with a test against the baseline
@@ -230,3 +227,8 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 
 ## GEMM and GEMV
 - [√] Study GEMM and GEMV with the roofline model, and measure both on the RTX 4090 and on the Ryzen 9 9950X (2026-12-14)
+
+## Attention
+- [√] Write the theory of `attention.md`: the cost of full attention in prefill and in decode, and the map of the kernels and the algorithm variants (2026-12-14)
+- [√] Implement the baseline full attention in `topics/attention/src/`, with a test against `scaled_dot_product_attention` of PyTorch (2026-12-14)
+- [√] Read how vLLM selects and calls the attention backend of Qwen3.5-2B, and measure the attention part of a long prompt (2026-12-14)
