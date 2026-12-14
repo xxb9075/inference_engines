@@ -8,13 +8,13 @@ A personal workbench for LLM inference engines, with three uses: study the engin
 
 ```
 inference_engines/
-├── doc/          # architecture.md, todo.md, implementation/ (git workflow, models), walkthrough/ (the steps of each todo section, gitignored), and the writing rules for all notes
+├── doc/          # architecture.md, todo.md, implementation/ (git workflow, models), walkthrough/ (the steps of each todo section, gitignored), progress/ (the slides of each finished task), and the writing rules for all notes
 ├── engines/      # {engine}/: {engine} (the submodule), env, doc (architecture, module study notes), src, test
 ├── topics/       # {topic}/: doc ({topic}.md, the one note, with figures, records, papers), src, test, and nested sub-topics
 ├── models/       # catalog.toml (the models of the notes, each at a pinned revision) and src/fetch.py
 ├── archive/      # scratch space, gitignored
 ├── pyproject.toml, uv.lock   # the root uv application: one environment for the code of all topics and all tests
-└── .claude/skills/           # project skills, and project references for user skills
+└── .claude/skills/           # local only (gitignored, as .vscode/ at each level): project skills, and project references for user skills
 ```
 
 ## Rules
@@ -27,7 +27,7 @@ inference_engines/
 - **Verify before you write**: a claim about an engine cites `path:line` in the submodule at its pinned commit. A number is measured on this machine, or it is marked as an estimate with its source.
 - **Engines are subjects, not products**: never format, lint, or restructure code under `engines/{engine}/{engine}`. The rules for changes there are in `engines/CLAUDE.md`.
 - **Python** (if needed): managed with `uv` (`uv add`, `uv run`, `uv sync`, etc.). Never hand-edit `pyproject.toml` deps directly except for exceptional custom cases. The root project is an application, not a library. An engine never becomes a dependency of the root project. Its environment is in `engines/{engine}/env/`.
-- **Version control**: Never add Co-authored-by or AI attribution. A contribution to an original project is the one exception: it follows the rules of that project (`engines/CLAUDE.md`, Change and contribute). This repository and the four forks belong to the GitHub account `xxb9075`. The machine default identity and the SSH key belong to a different account, so check `git config user.email` before the first commit of a clone. One author today: merge a branch into `main` locally with a squash, then push `main`.
+- **Version control**: Never add Co-authored-by or AI attribution. A contribution to an original project is the one exception: it follows the rules of that project (`engines/CLAUDE.md`, Change and contribute). This repository and the four forks belong to the GitHub account `xxb9075`. The machine default identity and the SSH key belong to a different account, so check `git config user.email` before the first commit of a clone. One author today: merge a branch into `main` locally with a squash, then push `main`. A finished task lands as one commit: its notes, its todo lines moved to Landed, and the slides of its video in `doc/progress/`.
 
 ## README.md
 
@@ -53,7 +53,7 @@ Hierarchy:
 - `doc/CLAUDE.md` — the note types and the writing rules
 - `engines/CLAUDE.md` — the one rule set for every `engines/{engine}/`: submodule, environment, `doc/`, `src/`, `test/`, tracking, changes and contributions
 - `topics/CLAUDE.md` — the one rule set for every `topics/{topic}/`: `doc/` (the one note), `src/`, `test/`
-- `.claude/skills/CLAUDE.md` — AI agent skills context
+- `.claude/skills/CLAUDE.md` — AI agent skills context (local, gitignored)
 
 A submodule `engines/{engine}/{engine}` can carry its own `CLAUDE.md` or `AGENTS.md`. That file belongs to the original project and applies only to work inside that submodule.
 

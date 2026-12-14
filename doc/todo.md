@@ -188,6 +188,8 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 
 # Landed
 
+The landed tasks keep the hierarchy of the plan: a stage, then a master topic, then a sub-topic.
+
 ## Repository setup
 - [√] Add the four engines as submodules in `engines/{engine}/{engine}` with an `upstream` remote each (2026-12-03)
 - [√] Create the root uv application with ruff, pyright, and pytest (2026-12-03)
@@ -196,39 +198,56 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 - [√] Read the first digest of the original projects (`pull_upstream`) and pin vLLM, llama.cpp, and SGLang to their latest release tags (2026-12-08)
 - [√] Pin the models of the notes in `models/catalog.toml`, with the download script `models/src/fetch.py` (2026-12-08)
 
-## vLLM: bring-up and basic profiling
-- [√] Run offline batched inference with the `LLM` class in `engines/vllm/src/offline_generate.py` (2026-12-03)
-- [√] Check a running server through its HTTP API in `engines/vllm/test/test_openai_server.py` (2026-12-03)
-- [√] Write `engines/vllm/doc/entrypoints.md`: each way to use vLLM (the `LLM` class, `AsyncLLM`, `vllm serve`, `run-batch`, the CLI clients) and its parameters, with one script for each in `src/` (2026-12-08)
-- [√] Move the vLLM note to Qwen3.5-2B and measure its startup, KV cache, tests, benchmark command, and attention backends again (2026-12-08)
-- [√] Run each command and script of `engines/vllm/doc/entrypoints.md` by hand, and correct the note where a result differs (2026-12-13)
+## Stage 1: bring-up and structure of vLLM and llama.cpp
 
-## vLLM: structure
-- [√] Follow one chat request from the API server through EngineCore and the worker to the token stream (B1, B2, B4, B12) (2026-12-13)
-- [√] Map each topic family (attention, KV cache, scheduling, quantization, speculative decoding, compilation, parallelism, MoE) to its modules (2026-12-13)
+### vLLM (`engines/vllm/`)
+- **Bring-up and basic profiling**
+  - [√] Run offline batched inference with the `LLM` class in `engines/vllm/src/offline_generate.py` (2026-12-03)
+  - [√] Check a running server through its HTTP API in `engines/vllm/test/test_openai_server.py` (2026-12-03)
+  - [√] Write `engines/vllm/doc/entrypoints.md`: each way to use vLLM (the `LLM` class, `AsyncLLM`, `vllm serve`, `run-batch`, the CLI clients) and its parameters, with one script for each in `src/` (2026-12-08)
+  - [√] Move the vLLM note to Qwen3.5-2B and measure its startup, KV cache, tests, benchmark command, and attention backends again (2026-12-08)
+  - [√] Run each command and script of `engines/vllm/doc/entrypoints.md` by hand, and correct the note where a result differs (2026-12-13)
+- **Structure** (`doc/architecture.md`)
+  - [√] Follow one chat request from the API server through EngineCore and the worker to the token stream (B1, B2, B4, B12) (2026-12-13)
+  - [√] Map each topic family (attention, KV cache, scheduling, quantization, speculative decoding, compilation, parallelism, MoE) to its modules (2026-12-13)
 
-## llama.cpp: bring-up and basic profiling
-- [√] Read the model shape and the KV cache size of a GGUF file with `gguf-py` in `engines/llama.cpp/src/gguf_info.py` (2026-12-07)
-- [√] Check a running `llama-server` through its HTTP API in `engines/llama.cpp/test/test_openai_server.py` (2026-12-07)
+### llama.cpp (`engines/llama.cpp/`)
+- **Bring-up and basic profiling**
+  - [√] Read the model shape and the KV cache size of a GGUF file with `gguf-py` in `engines/llama.cpp/src/gguf_info.py` (2026-12-07)
+  - [√] Check a running `llama-server` through its HTTP API in `engines/llama.cpp/test/test_openai_server.py` (2026-12-07)
 
-## Inference basics
+## Stage 2: common foundations, each read in vLLM and in llama.cpp
+
+### Inference basics (`topics/inference_basics/`)
 - [√] Write the theory of `inference_basics.md`: the generation loop, one decoder step of Qwen3.5-2B, prefill against decode, and TTFT, TPOT, and throughput (2026-12-13)
 - [√] Map each step of the theory to its code in vLLM, with links to the engine notes (2026-12-13)
 - [√] Predict TTFT from the prompt length and TPOT from the weight bytes, then measure both on one vLLM server (2026-12-13)
 
-## vLLM: engine loop and model step
-- [√] Study the busy loop of EngineCore and how a request becomes a `Request`, in `engine_core.md` (B5 to B7) (2026-12-14)
-- [√] Study Model Runner V2 from the scheduler output to the output token, in `model_runner.md` (B16, B17, B19) (2026-12-14)
+### Inference engine
 
-## KV cache
+#### Runtime (`engines/{engine}/doc/`)
+- **Engine loop**
+  - [√] vLLM: study the busy loop of EngineCore and how a request becomes a `Request`, in `engine_core.md` (B5 to B7) (2026-12-14)
+- **Model step**
+  - [√] vLLM: study Model Runner V2 from the scheduler output to the output token, in `model_runner.md` (B16, B17, B19) (2026-12-14)
+
+#### KV cache (`topics/kv_cache/`)
 - [√] Write the theory of `kv_cache.md`: prefill and decode, what a decoder caches, and its size per token with MHA, GQA, and MQA (2026-12-14)
 - [√] Implement a small decoder with and without a KV cache in `src/`, with a test that compares the two (2026-12-14)
 - [√] Read where vLLM holds the KV cache of one request, and check the size formula against its startup log (2026-12-14)
 
-## GEMM and GEMV
-- [√] Study GEMM and GEMV with the roofline model, and measure both on the RTX 4090 and on the Ryzen 9 9950X (2026-12-14)
+#### Kernels (`topics/gemm/`)
+- **GEMM and GEMV**
+  - [√] Study GEMM and GEMV with the roofline model, and measure both on the RTX 4090 and on the Ryzen 9 9950X (2026-12-14)
 
-## Attention
+### Model architecture
+
+#### Attention (`topics/attention/`)
 - [√] Write the theory of `attention.md`: the cost of full attention in prefill and in decode, and the map of the kernels and the algorithm variants (2026-12-14)
 - [√] Implement the baseline full attention in `topics/attention/src/`, with a test against `scaled_dot_product_attention` of PyTorch (2026-12-14)
 - [√] Read how vLLM selects and calls the attention backend of Qwen3.5-2B, and measure the attention part of a long prompt (2026-12-14)
+
+## Extra topics
+
+### Hardware-software codesign (`topics/codesign/`)
+- [√] Explain why Amazon Ergo has a sliding window in 48 of its 64 layers and how that shape fits Trainium3, and count the blocks of each KV cache group of gpt-oss-20b in vLLM (2026-12-14)

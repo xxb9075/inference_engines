@@ -1,6 +1,6 @@
 # Git workflow - How we commit, merge, push, and change engine code
 
-**Last Updated**: 2026-12-08
+**Last Updated**: 2026-12-14
 
 This document gives the git setup of this repository and the commands for each git action. Today the repository has one author. The author merges a branch into `main` on the local machine and pushes `main`. The flow with pull requests is for later, when more people work on the repository.
 
@@ -65,12 +65,24 @@ git switch -c notes/kv_cache                           # or let /commit make the
 # work, then /commit one or more times
 git switch main
 git merge --squash notes/kv_cache                      # stage the whole branch as one change
+cp topics/kv_cache/doc/videos/kv_cache/handover/kv_cache_slides.pdf doc/progress/
+# move the todo lines of the task to Landed, then: git add doc/progress doc/todo.md
 git commit                                             # write a new [type] subject and a body of bullets
 git push origin main
 git branch -D notes/kv_cache                           # -D: a squash merge never satisfies the check of -d
 ```
 
-- **The commit format is in `.claude/skills/commit/reference.md`**: `[type] description`, then one bullet per logical change. No AI attribution.
+- **Commit format**: `[type] description`, then one bullet per logical change. No AI attribution. The types:
+
+  | Type | For |
+  |---|---|
+  | `notes` | a topic note, an engine architecture note, or a module study note, with its code, tests, figures, and records |
+  | `feat`, `fix`, `refactor`, `test` | our code in a `src/` or `test/` directory, without a note |
+  | `docs` | README, `CLAUDE.md`, `doc/architecture.md`, `doc/todo.md` |
+  | `chore` | a move of a submodule pin, an `env/install.sh`, tool configuration |
+  | `release` | a release |
+
+- **One finished task, one commit on `main`.** The commit holds the notes and the code of the task, its todo lines moved to Landed, and the slides of its video in `doc/progress/`. Fold `doc/todo.md` into the commit of the work that it reports, never commit it alone.
 - **Squash by default.** `main` then has one commit per branch, which is also the result of a squash merge of a pull request later.
 - **Keep a branch unsquashed only when its commits must stay apart**, for example a move of a submodule pin next to other work. Then use `git merge --ff-only <branch>`.
 - **Push only `main`.** A branch stays local unless it must be backed up.
@@ -81,7 +93,7 @@ git branch -D notes/kv_cache                           # -D: a squash merge neve
 |---|---|
 | Start a session | `git switch main && git pull --ff-only origin main`, then `git submodule status`. A line that starts with `+` means that a submodule is not at its pin. |
 | See what changed in the engines | `/pull_upstream`. It reports a digest and changes nothing. |
-| Move a pin | The commands are in `.claude/skills/pull_upstream/reference.md`. Build the environment again, check the citations, and commit the move alone as `[chore]`. |
+| Move a pin | `git -C engines/<engine>/<engine> fetch upstream tag <tag>`, `git -C engines/<engine>/<engine> checkout <tag>`, `git -C engines/<engine>/<engine> push origin refs/tags/<tag>` (the fork must have the pinned commit), then `git add engines/<engine>/<engine>`. Build the environment again, check the citations, and commit the move alone as `[chore]`. |
 | Change engine code for study | `git -C engines/vllm/vllm switch -c study/<topic>`, then commit inside the submodule. `git submodule update engines/vllm/vllm` returns to the pin. |
 | Back up a study branch | `git -C engines/vllm/vllm push -u origin study/<topic>`. It goes to the fork, never to the original project. |
 | Contribute to an original project | Branch from `upstream/<default branch>` inside the submodule, push to the fork, and open a pull request from `xxb9075:<branch>`. This needs `gh` as `xxb9075`. The rules of the project apply (`engines/CLAUDE.md`, Change and contribute). |

@@ -1,6 +1,6 @@
 # vLLM - Architecture
 
-**Last Updated**: 2026-12-13
+**Last Updated**: 2026-12-14
 **Commit**: `vllm` at `4cc0dd4cb9` (`v0.35.0`)
 
 vLLM is the first engine of the study, and each topic is read here first. This note is about vLLM as a whole: where its code is, and how we build and run it on the study machine. Paths in this note start at `engines/vllm/` or, for a citation of vLLM code, at `engines/vllm/vllm/`.
@@ -576,7 +576,7 @@ The study plan has eight families of techniques. A family is not one directory. 
 | Family | Main files | Config | Functions on the path of the plain request | Topic |
 |---|---|---|---|---|
 | KV cache | scheduler side: `vllm/v1/core/kv_cache_manager.py:132`, `block_pool.py:107`, `kv_cache_planning.py:1339`. Worker side: `vllm/v1/worker/gpu/block_table.py:34`, `vllm/v1/worker/extensible_kv_cache.py:77` | `vllm/config/cache.py` | 95, on the path | [kv_cache.md](../../../topics/kv_cache/doc/kv_cache.md) |
-| Attention | the layer `vllm/model_executor/layers/attention/attention.py:256`, the selector `vllm/v1/attention/selector.py:111`, the backends in `vllm/v1/attention/backends/` (`flash_attn.py:396`, `gdn_attn.py:131`, `registry.py:34`) | `--attention-backend` | 60, on the path | `topics/attention/` |
+| Attention | the layer `vllm/model_executor/layers/attention/attention.py:256`, the selector `vllm/v1/attention/selector.py:111`, the backends in `vllm/v1/attention/backends/` (`flash_attn.py:396`, `gdn_attn.py:131`, `registry.py:34`) | `--attention-backend` | 60, on the path | [attention.md](../../../topics/attention/doc/attention.md) |
 | Scheduling | `vllm/v1/core/sched/scheduler.py:103`, `async_scheduler.py:10`, `request_queue.py:76` | `vllm/config/scheduler.py:24` | 43, on the path | `topics/continuous_batching/` |
 | Compilation | `vllm/compilation/backends.py:787` (the `torch.compile` backend), `cuda_graph.py:144`, `vllm/v1/worker/gpu/cudagraph_utils.py:660` | `vllm/config/compilation.py:508` | 10, on the path (the CUDA graph) | `topics/compilation/` |
 | Parallelism | `vllm/distributed/parallel_state.py:427`, `vllm/model_executor/layers/linear.py:447`, `vllm/v1/executor/multiproc_executor.py:150`, `vllm/v1/engine/core.py:2650` | `parallel_config` of `VllmConfig` | 6, hooks only (e.g. `get_pp_group`) | `topics/parallelism/` |

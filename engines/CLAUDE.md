@@ -154,4 +154,4 @@ git submodule update engines/vllm/vllm        # back to the pin
 - [../doc/CLAUDE.md](../doc/CLAUDE.md): the skeletons of the engine architecture note and of the module study note
 - [vllm/doc/architecture.md](vllm/doc/architecture.md): the vLLM build, the serve command, offline inference, and the measured startup
 - [llama.cpp/doc/architecture.md](llama.cpp/doc/architecture.md): the llama.cpp builds, the serve command, the GGUF file, and the measured startup
-- [../.claude/skills/pull_upstream/reference.md](../.claude/skills/pull_upstream/reference.md): the monitor list, the digest, and the rule for a pin move
+- [../doc/implementation/git_workflow.md](../doc/implementation/git_workflow.md): the commands of a pin move. The monitor list and the digest rules are in the local reference of `pull_upstream` (`.claude/skills/`, gitignored)
