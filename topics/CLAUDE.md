@@ -57,7 +57,7 @@ In a path of this repository, `{topic}` stands for the path of a topic below `to
 - **Add a dependency with `uv add`, and only when a script needs it.** The root project has one runtime dependency today: `huggingface_hub`, for `models/`.
 - **Keep a module short and single-purpose.** Follow the SOLID principles where they apply to a script: one module does one thing, public names are intentional, and a caller depends on an interface, not on one implementation.
 - **Comments only when the reason is not obvious from the code.** No section dividers, no restating what the code does.
-- **Code that two sub-topics of one family need** goes to the `src/` of the family (e.g. the baseline attention in `topics/attention/src/`). Code that two families need has no home yet. Propose one to the user at the first real case.
+- **Shared code goes to the lowest topic that all its users have in common.** Code that two sub-topics of one family need goes to the `src/` of the family (e.g. the baseline attention in `topics/attention/src/`). Code that two families need goes to `topics/inference_basics/src/` (e.g. the cost model in `cost.py`). The note of the topic that imports it links to the note that explains it.
 
 Run code from the repository root, so that imports resolve:
 

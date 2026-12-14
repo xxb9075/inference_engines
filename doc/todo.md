@@ -47,10 +47,6 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 - [ ] Read how `llama-server` batches its slots (`--parallel`, `--cont-batching`)
 - [ ] Measure throughput and latency against the number of parallel requests on both engines, and write the record
 
-#### Kernels (`topics/gemm/`)
-- **GEMM and GEMV**
-  - [ ] Study GEMM and GEMV with the roofline model, and measure both on the RTX 4090 and on the Ryzen 9 9950X
-
 #### Graph conversion and compilation (`topics/compilation/`)
 - [ ] Write the theory of `compilation.md`: eager execution against a static graph, graph capture, and conversion to ONNX, TensorRT, and GGUF
 - [ ] Read where vLLM runs the PyTorch modules eagerly, and where llama.cpp builds and runs its ggml graph
@@ -231,3 +227,6 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 - [√] Write the theory of `kv_cache.md`: prefill and decode, what a decoder caches, and its size per token with MHA, GQA, and MQA (2026-12-14)
 - [√] Implement a small decoder with and without a KV cache in `src/`, with a test that compares the two (2026-12-14)
 - [√] Read where vLLM holds the KV cache of one request, and check the size formula against its startup log (2026-12-14)
+
+## GEMM and GEMV
+- [√] Study GEMM and GEMV with the roofline model, and measure both on the RTX 4090 and on the Ryzen 9 9950X (2026-12-14)

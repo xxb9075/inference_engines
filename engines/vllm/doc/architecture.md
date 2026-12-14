@@ -127,6 +127,7 @@ engines/vllm/
 │   ├── loop_summary.py            # reads an event file of the two probes and prints the tables of the two notes
 │   ├── probe_gumbel.py            # calls the sampling kernel on a 4-token vocabulary and compares it with softmax
 │   ├── probe_decoder_step.py      # prints the stages of one model call with their shapes, for the inference basics topic
+│   ├── probe_linear_kernels.py    # prints the product function of a linear layer and the cuBLAS kernel of each product, for the GEMM topic
 │   └── metrics_delta.py           # prints what the latency histograms counted between two copies of /metrics
 └── test/
     └── test_openai_server.py      # six checks of a running server through its HTTP API
