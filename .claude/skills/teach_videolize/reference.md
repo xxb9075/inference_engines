@@ -6,7 +6,7 @@
 |---|---|---|
 | vLLM study | one request to `Qwen/Qwen3.5-2B` at the revision of `models/catalog.toml`, on vLLM at the pin, GPU 1 | not listed here. The `**Video**` line of a walkthrough names its render, and the storyboard of a video names what it leaves open. |
 
-The series has one video per walkthrough (`doc/walkthrough/{nn}_{section}.md`). A video is the narrated form of the note that the section fills, and its slug is the name of the walkthrough without the number (e.g. `01_vllm_bringup.md` gives `vllm_bringup`). This file holds the rules and the parts to use again. It holds no list of videos and no status.
+The series has one video per walkthrough (`doc/walkthrough/{section}.md`). A video is the narrated form of the note that the section fills, and its slug is the name of the walkthrough without the extension (e.g. `vllm_bringup.md` gives `vllm_bringup`). This file holds the rules and the parts to use again. It holds no list of videos and no status.
 
 ## Rules for a video of this series
 

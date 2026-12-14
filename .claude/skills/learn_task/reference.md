@@ -23,6 +23,8 @@ The unit of one run is one walkthrough with one video: a section of `doc/todo.md
 | A technique or a model architecture | `topics/{topic}/doc/{topic}.md` | `topics/CLAUDE.md`, `doc/CLAUDE.md` (Topic note) | `topics/{topic}/src/`, `topics/{topic}/test/` |
 | A technique as one engine implements it | `### [Engine]` of the topic note. The study note of the module links to it. | all of the above | the script that drives one engine is in `engines/{engine}/src/`, and the record stays with the topic (`doc/architecture.md`, decision 21) |
 
+A task that reads an engine starts from the official documentation of that engine: the sites and the rule for the pin are in `engines/CLAUDE.md` (Official documentation). Use it to scope the task and to name the features. Cite the code at the pin, not the site.
+
 A task for both an engine and a topic has the topic as its home. Its walkthrough and its video then use the order of a topic note: the theory comes before the engine.
 
 ## Artefacts
@@ -36,11 +38,11 @@ A task for both an engine and a topic has the topic as its home. Its walkthrough
 | Measurement under a protocol | `doc/records/` of the home: `record.json` tracked, `raw/` ignored | partly | `doc/architecture.md`, decision 19 | `profile_ai`, `evaluate_ai_parity` |
 | Raw output of an experiment | `doc/videos/<slug>/artifacts/` of the home, with `commands.md` | ignored | `.claude/skills/teach_videolize/reference.md` | this skill, step 3 |
 | Output that a test compares against | `test/data/` of the home, a small file | tracked | the rules of the test | this skill, step 5 |
-| Walkthrough | `doc/walkthrough/{nn}_{section}.md` | ignored | `doc/CLAUDE.md` (Walkthrough) | this skill, step 6 |
+| Walkthrough | `doc/walkthrough/{section}.md` | ignored | `doc/CLAUDE.md` (Walkthrough) | this skill, step 6 |
 | Video plan | `doc/videos/<slug>/storyboard.md`, `script.txt` | ignored | `.claude/skills/teach_videolize/reference.md` | `teach_videolize`, steps 1 to 5 |
 | Video, slides, handover | `doc/videos/<slug>/handover/` | ignored | the same | `teach_videolize`, steps 6 to 9 |
 
-`<slug>` is the name of the walkthrough without its number (e.g. `03_vllm_structure.md` gives `vllm_structure`).
+`<slug>` is the name of the walkthrough without its extension (e.g. `vllm_structure.md` gives `vllm_structure`).
 
 ## How the artefacts share one capture
 

@@ -10,7 +10,7 @@ This file defines the structure and the writing rules for every note and documen
 │   ├── CLAUDE.md             # this file: documentation rules
 │   ├── architecture.md       # the sole design document: scope, modules, every decision and its reason
 │   ├── implementation/       # implementation documents: how one part of the repository itself works and runs (git_workflow.md, models.md)
-│   ├── walkthrough/          # walkthroughs: the steps to work through one section of todo.md (01_vllm_bringup.md), gitignored
+│   ├── walkthrough/          # walkthroughs: the steps to work through one section of todo.md (vllm_bringup.md), gitignored
 │   └── todo.md               # the learning plan and its status
 ├── engines/{engine}/doc/     # the notes of one engine
 │   ├── architecture.md       # engine architecture: the map of one request, the usage, the modules
@@ -37,7 +37,7 @@ An engine directory and a topic directory have the same three directories of our
 | `engines/{engine}/doc/architecture.md` | the engine as a whole: the path of one request, its modules, how we build and run it | the inside of one module: link to its study note |
 | `engines/{engine}/doc/{module}.md` | one module of the engine in depth, and what we measured or changed on it | the details of a technique: link to the topic |
 | `doc/implementation/{subject}.md` | how one part of the repository's own machinery works, its setup, and the commands to run it | design decisions (link to `doc/architecture.md`), status, secrets |
-| `doc/walkthrough/{nn}_{section}.md` | the steps to work through one section of `todo.md`: what to watch, what to run, what to look at, the prediction of the author and what the run showed, which note to check | the numbers and the explanations of the note (link to the note) |
+| `doc/walkthrough/{section}.md` | the steps to work through one section of `todo.md`: what to watch, what to run, what to look at, the prediction of the author and what the run showed, which note to check | the numbers and the explanations of the note (link to the note) |
 | `doc/todo.md` | tasks and their status | explanations, details |
 
 - Status, schedule, and progress live only in `todo.md`.
@@ -322,13 +322,13 @@ The module of `doc/architecture.md` that the subject belongs to links to the doc
 - **Explain an external tool as far as the procedure needs it**, with `file:line` in its installed package or in a submodule.
 - **Never write a secret.** Name the file that holds a token, never its value or the account behind it.
 
-### Walkthrough (`doc/walkthrough/{nn}_{section}.md`)
+### Walkthrough (`doc/walkthrough/{section}.md`)
 
 | Purpose | Audience | Update |
 |---|---|---|
 | a guided path through one section of `todo.md`: watch, predict, run, look, check, correct the note | the author during a study session | a task gets its steps when it starts. A finished file stays for a new check after a pin move. |
 
-`{nn}` is the number of the section in `todo.md` and `{section}` is its short name (e.g. `01_vllm_bringup.md`). A section without a number gets the next free number in `todo.md` when its walkthrough starts.
+`{section}` is the short name of the section in `todo.md` (e.g. `vllm_bringup.md`). The order of the sections in `todo.md` gives the order of the walkthroughs, so a file name has no number.
 
 A walkthrough teaches one or more notes, and it can have a video. The note, the walkthrough, and the video of one section have the same order, the section order of the note type:
 
@@ -338,7 +338,7 @@ A walkthrough teaches one or more notes, and it can have a video. The note, the 
 | Topic note | why the technique exists, the theory with no engine in it, our implementation, where the engine holds it, ideal against real, the experiment |
 
 ```markdown
-# Walkthrough [nn]. [Section] - [What the steps do]
+# Walkthrough: [Section] - [What the steps do]
 
 **Last Updated**: YYYY-MM-DD
 **Notes**: [the notes that the walkthrough teaches, as links]

@@ -15,8 +15,10 @@
 ## Section structure
 
 `# Planned`
-- `## Stage 1: bring-up and structure of vLLM and llama.cpp` — the active stage, with one numbered `###` heading per engine and kind of work (e.g. `### 1. vLLM: bring-up and basic profiling (engines/vllm/)`, `### 3. vLLM: structure (...)`).
-- `## Stage 2: common topics, each read in vLLM and in llama.cpp`, `## Stage 3: cloud inference with vLLM`, `## Stage 4: on-device inference with llama.cpp` — the backlog in the order of study, with one `###` heading per topic family. A common topic is complete when the note has the vLLM part and the llama.cpp part.
+- The list nests in this order: a stage (`##`), a master topic (`###`), then a sub-topic. A sub-topic is a bold bullet with no marker, and its tasks are one level below it. A master topic or a sub-topic names its home in brackets. A heading has no number.
+- `## Stage 1: bring-up and structure of vLLM and llama.cpp` — one `###` heading per engine (e.g. `### vLLM (engines/vllm/)`), with the sub-topics "Bring-up and basic profiling" and "Structure".
+- `## Stage 2: common foundations, each read in vLLM and in llama.cpp` — `### Inference basics` first, then one `###` heading per layer of an inference stack: `### Inference engine`, `### Inference server`, `### Model compression`, `### Model architecture`. Below a layer, each master topic is a `####` heading (e.g. `#### KV cache (topics/kv_cache/)`, with the sub-topic "KV cache management"). A common topic is complete when the note has the vLLM part and the llama.cpp part.
+- `## Stage 3: cloud inference with vLLM`, `## Stage 4: on-device inference with llama.cpp` — one `###` heading per section of the roadmap, with sub-topics. A task that continues a master topic of Stage 2 names the same home.
 - `## Parked` — work that is not planned now, one `###` heading per subject (SGLang today)
 - A task that follows a video lesson cites it in brackets (B5 for the basic vLLM series, A8 for the advanced series). The links and the roadmap that gives the order of the stages are in the lines under `# Planned`.
 

@@ -60,6 +60,18 @@ git -C engines/DeepInfer/DeepInfer remote add upstream https://github.com/deepse
 git submodule foreach 'git fetch upstream --tags'
 ```
 
+### Official documentation
+
+- **Read the official documentation of an engine first.** Read it before you plan study material for the engine. It names the features, the commands, and the terms of the project.
+
+  | Engine | Site | Start with | At the pin |
+  |---|---|---|---|
+  | `vllm` | https://docs.vllm.ai/en/latest/ | https://docs.vllm.ai/en/latest/usage/, https://docs.vllm.ai/en/latest/contributing/ | `vllm/vllm/docs/` |
+  | `llama.cpp` | https://github.com/ggml-org/llama.cpp (no other site) | `README.md`, `docs/build.md`, `tools/server/README.md` | `llama.cpp/llama.cpp/docs/` |
+  | `sglang` | https://docs.sglang.io/ | the Get Started pages | `sglang/sglang/docs/` |
+
+- **The sites show the newest code, not the pin.** A claim of a note still cites `path:line` in the submodule at the pin. When the `docs/` directory of the submodule covers the subject, use it, because it matches the pin.
+
 ### Our code (`src/`)
 
 - **A script here is about this engine.** It imports the engine, drives its CLI, or sends requests to its server (e.g. `vllm/src/offline_generate.py`). An experiment of a topic that runs on this engine only also lives here, and the topic note links to it. Our own implementation of a technique and a comparison of several engines go to `topics/{topic}/src/`.

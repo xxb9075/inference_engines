@@ -1,6 +1,6 @@
 ## Overview
 
-`topics/` holds one directory per technique of GenAI inference or per model architecture (e.g. KV cache, FlashAttention, linear attention). Topics nest: a family of techniques is a topic, and each member of the family is a sub-topic inside it. Every topic directory, at every level, has the same layout, and this file is the rule set for all of them. A topic directory has no `CLAUDE.md` of its own. The layout follows the project template: `doc/` for the one note and its figures, `src/` for our code, `test/` for our tests. No topic exists yet. `doc/todo.md` lists the planned ones.
+`topics/` holds one directory per technique of GenAI inference or per model architecture (e.g. KV cache, FlashAttention, linear attention). Topics nest: a family of techniques is a topic, and each member of the family is a sub-topic inside it. Every topic directory, at every level, has the same layout, and this file is the rule set for all of them. A topic directory has no `CLAUDE.md` of its own. The layout follows the project template: `doc/` for the one note and its figures, `src/` for our code, `test/` for our tests. `doc/todo.md` lists the planned topics.
 
 ## Structure
 
@@ -16,17 +16,11 @@ topics/{topic}/
 └── {sub_topic}/     # zero or more sub-topics, each with the same layout
 ```
 
-The planned tree (no topic exists yet):
+The topics that exist:
 
 ```
 topics/
-├── attention/                 # family: the cost of full attention, and the map of the efficient attention kernels
-│   ├── doc/attention.md
-│   ├── flash_attention/       # doc/, src/, test/
-│   └── linear_attention/
-└── kv_cache/                  # family: what a decoder caches, and how much memory it needs
-    ├── doc/kv_cache.md
-    └── paged_attention/       # the KV cache in fixed-size blocks
+└── kv_cache/        # what a decoder caches, and how much memory it needs
 ```
 
 A topic directory holds `doc/`, `src/`, `test/`, and sub-topics. Nothing else. Only the note is required. Create each other entry when its first content exists.
