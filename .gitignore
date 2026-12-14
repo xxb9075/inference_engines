@@ -1,6 +1,9 @@
 # AI context
-# .claude/
+.claude/
 # **/CLAUDE.md
+
+# IDE context
+.vscode/
 
 # Project artifacts
 archive/
