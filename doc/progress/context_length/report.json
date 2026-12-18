@@ -1,0 +1,276 @@
+{
+  "title": "Qwen3.5-2B on vLLM: Context Length Analysis",
+  "subtitle": "",
+  "introduction": [
+    "This report answers one question. How do the speed, the memory use, and the answer quality of Qwen3.5-2B on vLLM change as the prompt grows to the maximum context of the model? The prompt grows from 1,024 to 260,096 tokens, 99.2 % of the maximum of 262,144 tokens. Everything else stays fixed: one server on one RTX 4090, one request at a time, and replies of 256 tokens.",
+    "Two times describe the speed. TTFT (time to first token) is the wait before the reply starts. The server spends it on the prefill, one pass over the whole prompt. TPOT (time per output token) is the time of each later token, one decode step each. The KV cache is the GPU memory that holds the attention keys and values of each token. Only 6 of the 24 layers of Qwen3.5-2B keep a KV cache. The other 18 (Gated DeltaNet) keep a state of fixed size."
+  ],
+  "summary": [
+    "A long prompt is slow to start but fast once it starts. TTFT grows 649x for 254x the tokens, because attention over the whole prompt takes 71 % of the prefill time near the maximum. TPOT grows only 1.78x.",
+    "Near the maximum, each decode step reads 3.76 GB of weights and 3.20 GB of KV cache, close to the memory bandwidth of the GPU. Only fewer bytes make the step faster.",
+    "GPU memory use does not change with the prompt length, because the server reserves the KV cache pool at startup. One request near the maximum uses 20 % of the pool, so 4 fit.",
+    "When several long prompts arrive together, the step budget of the server is the limit, not the memory. The server handles at most 2,048 prompt tokens per step, so the long prompts start one after the other. The running replies slow to 167 ms per token.",
+    "At the limit, the server does not return an error when the prompt leaves too little room for the reply. It cuts the reply short, so a client must check the reply length.",
+    "To test the answer quality, each prompt hides a 7-digit code, and the request asks for it. The model returned the code in every test from 2K to 254K tokens. The one miss of 90 is a format issue at 1K."
+  ],
+  "methods": [
+    "Each experiment uses the same pipeline.",
+    "A script starts one vLLM server with the model on GPU 1 and waits until the server is ready.",
+    "A client then sends requests to the OpenAI-compatible API of the server: `vllm bench serve` for the latency, and our retrieval script for the replies.",
+    "During each latency run, a thread samples `/metrics` of the server every 0.25 s and `nvidia-smi` every 1 s.",
+    "The kernel split runs one request under Nsight Systems.",
+    "A last script collects the raw outputs into one results file, and each table and figure of this report comes from that file."
+  ],
+  "setup": [
+    [
+      "Model",
+      "Qwen/Qwen3.5-2B, revision 15852e8c16360a2fea060d615a32b45270f8a8fc, bfloat16 weights and KV cache. 24 layers: 6 full attention, 18 Gated DeltaNet. KV: 12,288 bytes per token."
+    ],
+    [
+      "Maximum context",
+      "262,144 tokens (max_position_embeddings of the model)"
+    ],
+    [
+      "GPU",
+      "RTX 4090 (GPU 1 of 2), 24,564 MiB, 450 W limit, driver 580.196.07, CUDA 13.0. No other process on the GPU."
+    ],
+    [
+      "Roofs",
+      "168.4 TFLOPS bfloat16 products and 955 GB/s, both measured on this GPU in an earlier study"
+    ],
+    [
+      "Host",
+      "Ryzen 9 9950X, PCIe to the GPU"
+    ],
+    [
+      "Engine",
+      "vLLM v0.35.0 at commit 4cc0dd4cb9, torch 2.14.0+cu130, FlashInfer 0.7.6.post1"
+    ],
+    [
+      "Server",
+      "`vllm serve Qwen/Qwen3.5-2B --revision 15852e8c --max-model-len 262144`. Defaults: prefix caching on, CUDA graphs on, chunked prefill with a step budget of 2,048 tokens, KV pool of 2,300 blocks of 576 tokens (15.16 GiB)."
+    ],
+    [
+      "Sampling",
+      "Temperature 0 for all requests"
+    ]
+  ],
+  "experiments": [
+    [
+      "Memory settings",
+      "`engines/vllm/src/serve_settings.py`",
+      "8 server starts with different `--gpu-memory-utilization` and `--max-model-len`. No request.",
+      "1 start each",
+      "Table 5"
+    ],
+    [
+      "Short baseline",
+      "`vllm bench serve`, random dataset",
+      "1,024 random prompt tokens, 256 output tokens, 1 and 32 requests at a time",
+      "5 warm-up, then 20 (1 at a time) or 160 (32 at a time)",
+      "Table 4"
+    ],
+    [
+      "Length sweep",
+      "`engines/vllm/src/context_sweep.py` (runs `vllm bench serve`)",
+      "10 lengths: 1,024 to 131,072 in powers of 2, then 196,608 and 260,096. Random prompt tokens, 256 output tokens, 1 request at a time, a new seed per length. Prefix cache hits: 0.",
+      "5 warm-up, then 20 per length",
+      "Table 6, Figures 2 to 4"
+    ],
+    [
+      "Concurrent load",
+      "`engines/vllm/src/context_sweep.py`",
+      "6 prompts of 260,096 tokens sent at the same time",
+      "1 run, no warm-up",
+      "Figure 5, Table 7"
+    ],
+    [
+      "Limit probe",
+      "`engines/vllm/src/context_limit.py`",
+      "Prompts of 260,096, 262,000, 262,144, and 262,145 tokens with `max_tokens` 256",
+      "1 per case",
+      "Table 8"
+    ],
+    [
+      "Hidden code",
+      "`topics/context_length/src/retrieval.py`",
+      "A synthetic log of our own sentences with one 7-digit code at 10 %, 50 %, or 90 % depth. Chat request, thinking off, `max_tokens` 64. The prompt is fitted to each length with `/tokenize`.",
+      "3 seeds x 3 depths per length",
+      "Figure 1"
+    ],
+    [
+      "Kernel split",
+      "`engines/vllm/src/context_profile.py`, `engines/vllm/src/kernel_split.py`",
+      "1 request of 256 output tokens at 1K, 8K, 32K, 128K, and 254K, under Nsight Systems 2024.5.1 with CUDA graph nodes traced",
+      "1 warm-up, 1 profiled request per length",
+      "Figure 6, Tables 9 and 10"
+    ]
+  ],
+  "metrics": [
+    [
+      "TTFT",
+      "Time from the send of the request to the first output token, at the client. Median of the requests.",
+      "`vllm bench serve`"
+    ],
+    [
+      "TPOT",
+      "(request latency - TTFT) / (output tokens - 1). Median of the requests.",
+      "`vllm bench serve`"
+    ],
+    [
+      "Prefill rate, decode rate",
+      "Prompt tokens / TTFT, and 1 / TPOT",
+      "Derived"
+    ],
+    [
+      "KV pool, peak",
+      "The highest `vllm:kv_cache_usage_perc` of the run",
+      "`/metrics` of the server, 4 samples per second"
+    ],
+    [
+      "Requests that fit",
+      "(2,300 - 1) / blocks of one request. Blocks = ceil((prompt + 256) / 576) + 9 Gated DeltaNet state blocks.",
+      "Cost model, checked against the peak pool use"
+    ],
+    [
+      "GPU memory, power",
+      "The highest memory in use, and the median board power",
+      "`nvidia-smi`, 1 sample per second"
+    ],
+    [
+      "Code returned",
+      "The reply holds the 7-digit code as one number",
+      "`retrieval.py`"
+    ],
+    [
+      "Empty, cut, looped",
+      "A reply with no text, a reply that reaches `max_tokens` without the code, a reply with repeated 4-word groups",
+      "`retrieval.py`"
+    ],
+    [
+      "Kernel time by kind",
+      "The sum of the GPU kernel times per kind. Prefill: the kernels before the first CUDA graph. Decode: the kernels after it, divided by 255 steps.",
+      "Nsight Systems, `kernel_split.py`"
+    ],
+    [
+      "Prediction",
+      "TTFT: the 1K value + the extra FLOP / 168.4 TFLOPS. TPOT: the 1K value + the extra KV bytes / 955 GB/s.",
+      "`topics/context_length/src/predict.py`"
+    ]
+  ],
+  "results": {
+    "model": [
+      "Each prompt is a made-up log of our own sentences with one 7-digit code at 10 %, 50 %, or 90 % of its length. The request asks the model for the code.",
+      "The model returned the code in 89 of 90 prompts. Each length from 2,048 to 260,096 tokens has 9 of 9.",
+      "The one miss is at 1,024 tokens and 90 % depth: the reply started a list and reached its limit of 64 tokens before the code."
+    ],
+    "baseline": [
+      "The short prompt of 1,024 tokens gives the reference for the sweep. With 1 request at a time, TTFT is 30.5 ms and TPOT is 4.58 ms.",
+      "With 32 requests at a time, the throughput grows 15.5x and TPOT grows only 2x. Each decode step reads the weights once for all 32 requests.",
+      "At startup, only `--gpu-memory-utilization` sets the size of the KV cache pool: 2,300 blocks at the default, 746 blocks at 0.5.",
+      "At 0.3 with the maximum context, the server does not start."
+    ],
+    "sweep": [
+      "The sweep then grows the prompt from 1,024 to 260,096 tokens. TTFT grows 649x and TPOT grows 1.78x.",
+      "A cost model predicts both. TTFT gets the extra work at the compute peak of the GPU, and TPOT gets the extra KV cache bytes at its memory bandwidth.",
+      "TPOT is within 4 % of the prediction, and TTFT is 1.34 to 1.44x the prediction from 4K on.",
+      "The GPU memory stays constant. One request at 260,096 tokens holds 20.2 % of the KV cache pool, so 4 requests fit."
+    ],
+    "load": [
+      "In real use, several long prompts can arrive together. The client sent six prompts of 260,096 tokens at the same time.",
+      "At most 3 requests ran together, and the first tokens arrived 26 s apart.",
+      "The running replies slowed to 166.9 ms per token.",
+      "The whole load took 152.4 s, against 131 s for the same 6 requests one at a time."
+    ],
+    "limit": [
+      "Near the maximum, a prompt can leave little room for the reply. A prompt of 262,000 tokens leaves room for 144 output tokens.",
+      "The server returns 144 tokens with the finish reason `length`, the same reason as a full reply.",
+      "Prompts of 262,144 and 262,145 tokens get an HTTP 400 error."
+    ],
+    "kernel": [
+      "To see why TTFT and TPOT grow, Nsight Systems recorded one request per length, and `kernel_split.py` sums its GPU time by kernel kind.",
+      "The layer matrices are the projections and the MLP of all 24 layers. Attention is the mixer of the 6 full-attention layers, and Gated DeltaNet is the mixer of the other 18. The unembed matrix turns the last hidden vector into one score per vocabulary token.",
+      "From 1K to 254K, the kernel time of one decode step grows from 4.71 to 8.31 ms. Only attention grows, from 0.14 to 3.71 ms.",
+      "In the prefill, the attention share grows from 1.8 % to 70.9 %."
+    ]
+  },
+  "captions": {
+    "setup": "Hardware, software, and server configuration. All runs use this configuration, except the memory-settings starts.",
+    "experiments": "The experiments. Each command runs from the repository root. Each record is in `topics/context_length/doc/records/profiles/` or `engines/vllm/doc/records/profiles/`.",
+    "metrics": "Metric definitions and their instruments.",
+    "retrieval": "Prompts that got the hidden code back, per prompt length and depth of the code. Each cell has 3 prompts with different seeds. No reply was empty or looped. The one miss (1K, 90 %) is a reply that started a list and reached 64 tokens before the code.",
+    "baseline": "Short baseline: 1,024 prompt tokens and 256 output tokens. The small numbers are P10 and P90. At 1 request at a time, TPOT is 1.16x the time to read the weights once (3.94 ms).",
+    "settings": "Memory plan of the server at startup for each set of flags. The pool size follows `--gpu-memory-utilization` only. `--max-model-len` changes the number of requests at the maximum length, not the pool.",
+    "sweep": "Length sweep, one request at a time, medians of 20 requests. The small numbers give the multiple of the 1,024-token row and the prediction. The P10 to P90 spread is within 1.5 % of the median for TTFT and 0.1 % for TPOT.",
+    "overview": "Each metric as a multiple of its value at 1,024 tokens, against the prompt length. TTFT grows faster than the prompt, the KV blocks grow with the prompt, and TPOT grows slowly. The KV blocks line uses the prediction.",
+    "latency": "Measured TTFT and TPOT (blue) against the prediction (orange). From 4K on, the measured TTFT is 1.34 to 1.44x the prediction. The measured TPOT is within 4 % of the prediction.",
+    "capacity": "KV pool use of one request and the number of requests that fit. At 254K, one request holds 464 of 2,299 blocks (20.2 %), so 4 fit. The measured peak is within 3 blocks of the prediction from 4K on, and up to 6 blocks below it at 1K and 2K.",
+    "load": "Concurrent load: 6 prompts of 260,096 tokens sent at once. Running and waiting requests and the KV pool use against time. At most 3 requests run, and the pool peak is 53.7 %.",
+    "load_table": "Concurrent load, per request. The first tokens arrive 26 s apart, one prefill after the other. The median TPOT is 166.9 ms, 20x the TPOT of one request alone. The total is 152.4 s, against 131 s for 6 requests run one at a time.",
+    "limit": "Requests at the maximum context. A prompt that leaves less room than `max_tokens` gets a short reply with finish reason `length`, the same reason as a full reply. A prompt of exactly 262,144 tokens gets a `max_tokens` error.",
+    "breakdown": "GPU kernel time by kind, from one Nsight Systems timeline per length. Left: the whole prefill. Right: one decode step. Only the attention time grows with the context.",
+    "kernels": "GPU kernel time per kernel kind: one decode step at each profiled length, and the share of the prefill time at 1K and 254K. The decode times sum to 1.2 % more than the wall time of a step, so some kernels overlap (inferred). The prefill sum is the kernel time of the whole prefill.",
+    "efficiency": "Kernel kinds at 260,096 tokens against the floor of the cost model. Floor = work / 168.4 TFLOPS, or bytes / 955 GB/s. The fraction of the roof is floor / measured. The decode KV bytes use the context at the middle of the reply.",
+    "levers": "Options for long-context serving. The effects are predictions from the cost model or from the scheduler code, not measurements."
+  },
+  "discussion": {
+    "kernels": [
+      "The roof is the peak rate of this GPU: 955 GB/s of memory reads, or 168.4 TFLOPS of compute. The decode kernels are memory-bound and run close to the roof. The unembed matrix runs at 1.00, the weight matrices at 0.89, and the attention read at 0.90. A faster kernel can save at most about 0.7 ms of the 8.3 ms step.",
+      "The prefill attention runs at 0.73 of the compute roof, and the prefill matrices at 0.91. A chunk of 1,728 queries against up to 260,000 keys is less efficient than one large call. The attention study measured one unchunked call at 0.84.",
+      "The Gated DeltaNet decode kernels run at about 0.34 of the memory roof. Their time (0.12 ms) is small and does not grow, so this gap has little effect on the step.",
+      "So near the maximum, the decode step is memory-bound with two equal parts: 4.29 ms for the weights and 3.71 ms for the attention read. Only fewer bytes make it faster."
+    ],
+    "latency": [
+      "The measured/predicted TTFT ratio is almost constant (1.34 to 1.44) from 4K to 254K. So the cost model has the right terms, and the prefill runs at about 0.71 of the compute roof. The attention efficiency of 0.73 explains most of the gap.",
+      "The attention share of the prefill time agrees with the predicted share within 2 points at each length (70.9 % against 69.9 % at 254K).",
+      "TPOT grows by 13.85 µs per 1,000 tokens of context. For 12,288 bytes per token, that is a read rate of 887 GB/s, 0.93 of the measured memory rate."
+    ],
+    "capacity": [
+      "The server sizes the KV pool once, at startup. `nvidia-smi` shows the same memory at each length. Only `/metrics` shows the pool use of a request.",
+      "The pool holds 4 requests near the maximum, but the scheduler ran at most 3, with 1 in prefill (from the time line). A chunk of 1,728 tokens leaves 320 tokens of the step budget. The first chunk of a new prompt must end at a block boundary of 576 tokens. So it gets 0 tokens (`vllm/v1/core/sched/scheduler.py:1431`, read in the code, not traced).",
+      "Each decode step under load also carries a prefill chunk at a context of up to 260,000 tokens. That makes the TPOT of the running replies 20x longer.",
+      "At the limit, the server does not refuse a prompt that leaves too little room for the reply. It shortens the reply without a warning. A client must compare `completion_tokens` with `max_tokens`."
+    ]
+  },
+  "levers": {
+    "head": [
+      "Option",
+      "Changes",
+      "Predicted effect",
+      "Cost or check"
+    ],
+    "rows": [
+      [
+        "KV cache in 8 bits, `--kv-cache-dtype fp8`",
+        "Half the KV bytes per token",
+        "TPOT at 254K from 8.2 to about 6.4 ms. About 2x the requests that fit.",
+        "One flag. Check with a parity record and the retrieval test."
+      ],
+      [
+        "Weights in 8 bits",
+        "Half the weight bytes",
+        "TPOT at 254K to about 6.1 ms. At 1K, about 4.7 to 2.6 ms of kernel time.",
+        "A quantized checkpoint. Check with a parity record."
+      ],
+      [
+        "Keep long prefills out of shared decode steps",
+        "Long prompts wait in a queue or go to a separate server",
+        "TPOT of the running replies under load from 167 to about 8 ms",
+        "A queue, a router, or a second GPU"
+      ],
+      [
+        "Larger step budget, `--max-num-batched-tokens`",
+        "Larger prefill chunks",
+        "Less wait between the prefills of a burst",
+        "Each step with a prefill chunk takes longer for the running replies"
+      ],
+      [
+        "Prefix caching (on by default)",
+        "A repeated long prefix skips its prefill",
+        "TTFT falls to the time of the new tokens",
+        "Only for a shared prefix, such as one document with several questions"
+      ]
+    ]
+  },
+  "deep_dive": "The detailed analysis explains why TTFT and TPOT grow. It compares each block of the model with the peak rates of this GPU at three operating points: a decode step at 1K and at 254K, and the prefill at 254K. It also shows the trend between them:"
+}

@@ -1,0 +1,142 @@
+{
+  "run": {
+    "run_id": "20261218_vllm_serve_baseline",
+    "date": "2026-12-18",
+    "commit": "4cc0dd4cb9",
+    "question": "What are TTFT, TPOT and the output throughput of vLLM for a prompt of 1,024 tokens and a reply of 256 tokens, with 1 and with 32 requests at a time?",
+    "level": "system",
+    "stages": [
+      1
+    ]
+  },
+  "platform": {
+    "device": "NVIDIA GeForce RTX 4090 (GPU 1 of 2), 24,564 MiB, compute capability 8.9, power limit 450 W",
+    "processors": [
+      "RTX 4090",
+      "Ryzen 9 9950X (host)"
+    ],
+    "sdk_versions": {
+      "driver": "580.196.07 (CUDA 13.0)",
+      "torch": "2.14.0+cu130",
+      "flashinfer": "0.7.6.post1",
+      "vllm": "0.35.0+precompiled"
+    },
+    "tool_versions": {
+      "vllm bench serve": "0.35.0 at the pin",
+      "nvidia-smi": "580.196.07"
+    }
+  },
+  "workload": {
+    "model": "Qwen/Qwen3.5-2B at revision 15852e8c16360a2fea060d615a32b45270f8a8fc",
+    "binary_checksum": "",
+    "precision": "bfloat16 weights and KV cache",
+    "input_set": "random token prompts of 1,024 tokens, vllm bench serve dataset 'random'",
+    "configuration": {
+      "server": "vllm serve Qwen/Qwen3.5-2B --revision 15852e8c16360a2fea060d615a32b45270f8a8fc --port 8000 --max-model-len 262144",
+      "benchmark_c1": "vllm bench serve --backend vllm --dataset-name random --random-input-len 1024 --random-output-len 256 --random-range-ratio 0 --num-prompts 20 --max-concurrency 1 --num-warmups 5 --temperature 0 --seed 1024",
+      "benchmark_c32": "vllm bench serve --backend vllm --dataset-name random --random-input-len 1024 --random-output-len 256 --random-range-ratio 0 --num-prompts 160 --max-concurrency 32 --num-warmups 5 --temperature 0 --seed 1"
+    }
+  },
+  "protocol": {
+    "instruments": [
+      {
+        "stage": 1,
+        "tool": "vllm bench serve",
+        "kind": "device",
+        "mode": "client clock, streamed replies"
+      }
+    ],
+    "confirmed_by_user": true,
+    "run_type": "warm burst",
+    "state": "warm: 5 warm-up requests before each run. The c1 run is the first length of the context sweep (its raw files are copies). The c32 run is on a second server with the same flags.",
+    "warmup": 5,
+    "repeats": "20 (c1), 160 (c32)",
+    "statistic": "median",
+    "device_state": {
+      "power_limit_w": 450,
+      "other_load": "none on GPU 1"
+    },
+    "deviations": [
+      "No parity record exists. The weights are bfloat16 as shipped.",
+      "The random dataset sets ignore_eos, so each reply has 256 tokens."
+    ]
+  },
+  "summary": [
+    {
+      "name": "TTFT, 1 at a time",
+      "value": 30.511,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": "P10 29.518, P90 31.368, n 20",
+      "kind": "device",
+      "source_file": "raw/c1.json"
+    },
+    {
+      "name": "TPOT, 1 at a time",
+      "value": 4.581,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": "P10 4.580, P90 4.582, n 20",
+      "kind": "device",
+      "source_file": "raw/c1.json"
+    },
+    {
+      "name": "request latency, 1 at a time",
+      "value": 1198.598,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": "P10 1197.527, P90 1199.441, n 20",
+      "kind": "device",
+      "source_file": "raw/c1.json"
+    },
+    {
+      "name": "output token throughput, 1 at a time",
+      "value": 213.5,
+      "unit": "token/s",
+      "statistic": "mean over the run",
+      "kind": "device",
+      "source_file": "raw/c1.json"
+    },
+    {
+      "name": "TTFT, 32 at a time",
+      "value": 113.68,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": "P10 101.489, P90 398.882, n 160",
+      "kind": "device",
+      "source_file": "raw/c32.json"
+    },
+    {
+      "name": "TPOT, 32 at a time",
+      "value": 9.119,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": "P10 8.177, P90 9.208, n 160",
+      "kind": "device",
+      "source_file": "raw/c32.json"
+    },
+    {
+      "name": "request latency, 32 at a time",
+      "value": 2446.81,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": "P10 2206.305, P90 2712.021, n 160",
+      "kind": "device",
+      "source_file": "raw/c32.json"
+    },
+    {
+      "name": "output token throughput, 32 at a time",
+      "value": 3314.9,
+      "unit": "token/s",
+      "statistic": "mean over the run",
+      "kind": "device",
+      "source_file": "raw/c32.json"
+    }
+  ],
+  "raw": [
+    "raw/c1.json",
+    "raw/c1.txt",
+    "raw/c32.json",
+    "raw/c32.txt"
+  ]
+}

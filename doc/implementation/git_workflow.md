@@ -1,6 +1,6 @@
 # Git workflow - How we commit, merge, push, and change engine code
 
-**Last Updated**: 2026-12-14
+**Last Updated**: 2026-12-18
 
 This document gives the git setup of this repository and the commands for each git action. Today the repository has one author. The author merges a branch into `main` on the local machine and pushes `main`. The flow with pull requests is for later, when more people work on the repository.
 
@@ -65,8 +65,8 @@ git switch -c notes/kv_cache                           # or let /commit make the
 # work, then /commit one or more times
 git switch main
 git merge --squash notes/kv_cache                      # stage the whole branch as one change
-cp topics/kv_cache/doc/videos/kv_cache/handover/kv_cache_slides.pdf doc/progress/
-# move the todo lines of the task to Landed, then: git add doc/progress doc/todo.md
+cp topics/kv_cache/doc/videos/kv_cache/handover/kv_cache_slides.pdf doc/progress/inference_engine/   # the folder of the group of the task
+# mark the todo lines of the task as finished, then: git add doc/progress doc/todo.md
 git commit                                             # write a new [type] subject and a body of bullets
 git push origin main
 git branch -D notes/kv_cache                           # -D: a squash merge never satisfies the check of -d
@@ -82,7 +82,7 @@ git branch -D notes/kv_cache                           # -D: a squash merge neve
   | `chore` | a move of a submodule pin, an `env/install.sh`, tool configuration |
   | `release` | a release |
 
-- **One finished task, one commit on `main`.** The commit holds the notes and the code of the task, its todo lines moved to Landed, and the slides of its video in `doc/progress/`. Fold `doc/todo.md` into the commit of the work that it reports, never commit it alone.
+- **One finished task, one commit on `main`.** The commit holds the notes and the code of the task, its todo lines marked as finished, and the slides of its video in the folder of its group in `doc/progress/`. Fold `doc/todo.md` into the commit of the work that it reports, never commit it alone.
 - **Squash by default.** `main` then has one commit per branch, which is also the result of a squash merge of a pull request later.
 - **Keep a branch unsquashed only when its commits must stay apart**, for example a move of a submodule pin next to other work. Then use `git merge --ff-only <branch>`.
 - **Push only `main`.** A branch stays local unless it must be backed up.

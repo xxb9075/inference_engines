@@ -1,6 +1,6 @@
 # vLLM - Architecture
 
-**Last Updated**: 2026-12-14
+**Last Updated**: 2026-12-18
 **Commit**: `vllm` at `4cc0dd4cb9` (`v0.35.0`)
 
 vLLM is the first engine of the study, and each topic is read here first. This note is about vLLM as a whole: where its code is, and how we build and run it on the study machine. Paths in this note start at `engines/vllm/` or, for a citation of vLLM code, at `engines/vllm/vllm/`.
@@ -243,6 +243,37 @@ vLLM puts both kinds into one pool of blocks, so a block must hold either one pa
 
 A request at the full context of 262,144 tokens holds 456 blocks of attention (`262144 / 576`, rounded up). It also holds 3 blocks in each Gated DeltaNet group, because prefix caching is on (`vllm/v1/core/single_type_kv_cache_manager.py:1892`). That is 465 blocks, and `2300 / 465 = 4.95`. The log line "GPU KV cache size: 1,296,626 tokens" is this concurrency times 262,144 (`vllm/v1/core/kv_cache_utils.py:1199`). It is not the number of tokens in the cache. One token costs `6 x 2048 = 12,288` bytes of KV cache. The previous model, Qwen2.5-1.5B with 28 attention layers, needed 28,672 bytes.
 
+### Memory and context settings
+
+Two flags of `vllm serve` set the memory plan: `--gpu-memory-utilization` and `--max-model-len`. `src/serve_settings.py` starts the server once per setting, reads the startup log and `nvidia-smi`, and stops the server. A start that fails keeps its error, because the error is the result.
+
+```bash
+engines/vllm/env/.venv/bin/python engines/vllm/src/serve_settings.py \
+  --out engines/vllm/doc/records/profiles/20261218_vllm_serve_settings/raw
+```
+
+The run of 2026-12-18 on GPU 1 gave this table (raw: `settings.json` and one log per setting, in the directory of the command). "Available" is the line of `vllm/v1/worker/gpu_worker.py:867`, "Blocks" is the line of `vllm/v1/worker/extensible_kv_cache.py:546`, and "Concurrency" is the line of `vllm/v1/core/kv_cache_utils.py:1220`.
+
+| Setting | Flags | Available (GiB) | Blocks (GiB) | KV cache size (tokens) | Concurrency at `max_model_len` | GPU memory in use | Result |
+|---|---|---|---|---|---|---|---|
+| default | none | 17.37 | 2,300 (15.16) | 1,296,626 | 4.95x at 262,144 | 21,649 MiB | ready in 28 s |
+| `len_32k` | `--max-model-len 32768` | 17.37 | 2,302 (15.18) | 1,142,908 | 34.88x at 32,768 | 21,655 MiB | ready |
+| `len_4k` | `--max-model-len 4096` | 17.37 | 2,302 (15.18) | 554,646 | 135.41x at 4,096 | 21,655 MiB | ready |
+| `util_0.5` | `--gpu-memory-utilization 0.5` | 5.61 | 746 (4.92) | 420,557 | 1.60x at 262,144 | 11,161 MiB | ready |
+| `util_0.3` | `--gpu-memory-utilization 0.3` | 0.91 | none | | | | fails: one request of 262,144 tokens needs 3.07 GiB |
+| `util_0.3_len_64k` | the same with `--max-model-len 65536` | 0.91 | none | | | | fails: `max_num_seqs` 256 is above the 137 state blocks |
+| `util_0.3_len_64k_seqs_64` | the same with `--max-num-seqs 64` | 1.11 | none | | | | fails: 0.81 GiB needed, 0.80 GiB available |
+| `util_0.3_len_32k_seqs_64` | `--gpu-memory-utilization 0.3 --max-model-len 32768 --max-num-seqs 64` | 1.11 | 122 (0.81) | 60,571 | 1.85x at 32,768 | 6,149 MiB | ready |
+
+The table gives four results.
+
+- **The default takes the whole GPU.** With the extensible KV cache, the default on CUDA, `gpu_memory_utilization` is 1.0 when the flag is absent (`vllm/config/cache.py:493`). The memory for the KV cache is the requested memory, less the weights, the peak of the activations, and the CUDA graphs (`vllm/v1/worker/gpu_worker.py:847`). After the warm-up the engine commits the blocks that fit in the memory that it measured then (`vllm/v1/worker/extensible_kv_cache.py:546`). So the default plan has 17.37 GiB available and commits 15.16 GiB.
+- **`--max-model-len` does not change the pool.** The blocks stay at 2,300 to 2,302, and the GPU memory stays at 21.65 GB. The flag changes the longest request, the check at startup, and the two numbers of the concurrency line. That line prints the concurrency times `max_model_len` as "KV cache size", so the "size" falls from 1,296,626 to 554,646 tokens with the same pool. At 4,096 tokens a request holds 8 attention blocks and up to 9 state blocks: `2,302 / 17 = 135.4`. The state blocks are more than half of a short request.
+- **`--gpu-memory-utilization` sets the pool.** At 0.5 the server uses 11,161 MiB, and the pool has 746 blocks. At 0.3 the pool is too small for one request of 262,144 tokens: 465 blocks of 7,077,888 bytes are 3.07 GiB (`vllm/v1/core/kv_cache_planning.py:130`). The error message gives the longest context that fits, 73,152 tokens.
+- **The Gated DeltaNet state limits the count of requests.** Each request in a decode CUDA graph needs one state block. With 64K tokens the pool has 137 such blocks, fewer than the 256 requests of the default `max_num_seqs`, so the start fails (`vllm/config/compilation.py:1717`). With `--max-num-seqs 64` it still fails by 0.01 GiB at 64K, and it starts at 32K with 122 blocks and 6,149 MiB.
+
+The settings change only the memory plan. The study of long prompts uses the default plan, with `--max-model-len 262144` on the command line. So each prompt length meets the same pool ([context length](../../../topics/context_length/doc/context_length.md)).
+
 ### Checks of a running server
 
 With the server of "Online serving" up, the root pytest runs the tests of `test/`:
@@ -273,7 +304,36 @@ engines/vllm/env/.venv/bin/vllm bench serve --model Qwen/Qwen3.5-2B \
   --random-input-len 256 --random-output-len 64 --num-prompts 40 --max-concurrency 8
 ```
 
-The command was checked on 2026-12-08 with these small values. 40 of 40 requests succeeded in 1.95 s. The mean time to first token was 49.4 ms, and the mean time per output token was 5.41 ms. The throughput was 1310 output tokens per second. That run is a check of the command, not a baseline. It had no warm-up, one repeat, and no record. A baseline with a fixed protocol is a planned task.
+The command was checked on 2026-12-08 with these small values. 40 of 40 requests succeeded in 1.95 s. That run was a check of the command, with no warm-up and no record.
+
+The baseline has a fixed protocol, and each later measurement of a server compares with it:
+
+| Item | Value |
+|---|---|
+| Purpose | the time to the first token (TTFT), the time per output token (TPOT), and the output throughput of a short chat-sized request, for one request and for 32 at a time |
+| Environment | 2026-12-18, GPU 1, vLLM `v0.35.0` at `4cc0dd4cb9`, `Qwen/Qwen3.5-2B` at `15852e8c`, server flags `--max-model-len 262144` and the defaults (bfloat16, prefix caching on, CUDA graphs on) |
+| Workload | random token prompts of 1,024 tokens (`--random-range-ratio 0`), replies of 256 tokens, `--temperature 0`. The random dataset sets `ignore_eos`, so each reply has 256 tokens. |
+| Protocol | 5 warm-up requests, then 20 requests at 1 at a time, or 160 requests at 32 at a time. The statistic is the median, with the 10th and the 90th percentile. |
+| Record | `records/profiles/20261218_vllm_serve_baseline/record.json` |
+
+```bash
+HF_HUB_OFFLINE=1 engines/vllm/env/.venv/bin/vllm bench serve --backend vllm --model Qwen/Qwen3.5-2B \
+  --base-url http://127.0.0.1:8000 --dataset-name random --random-input-len 1024 --random-output-len 256 \
+  --random-range-ratio 0 --num-prompts 160 --max-concurrency 32 --num-warmups 5 --temperature 0 --seed 1 \
+  --percentile-metrics ttft,tpot,itl,e2el --metric-percentiles 10,50,90 --save-result --save-detailed \
+  --result-dir engines/vllm/doc/records/profiles/20261218_vllm_serve_baseline/raw --result-filename c32.json
+```
+
+The run at 1 at a time is the first length of the context sweep (`engines/vllm/src/context_sweep.py`, see [context length](../../../topics/context_length/doc/context_length.md#experiment)), with `--num-prompts 20 --max-concurrency 1 --seed 1024`.
+
+| Requests at a time | TTFT, median (P10 to P90) | TPOT, median (P10 to P90) | Request latency, median | Output throughput |
+|---|---|---|---|---|
+| 1 | 30.5 ms (29.5 to 31.4) | 4.58 ms (4.580 to 4.582) | 1.20 s | 213.5 tokens/s |
+| 32 | 113.7 ms (101.5 to 398.9) | 9.12 ms (8.18 to 9.21) | 2.45 s | 3,314.9 tokens/s |
+
+- **One request is bound by the weights.** A TPOT of 4.58 ms is 1.16 times the floor of one decode step, 3.94 ms for 3.76 GB of weights at 955 GB/s ([inference basics](../../../topics/inference_basics/doc/inference_basics.md#experiment)). The spread is 2 µs, so one number describes the run.
+- **32 requests share each weight read.** The throughput grows 15.5 times, and the TPOT grows only 2 times. The P90 TTFT of 399 ms is the cost of a new request that waits for a step with the prefill of other requests.
+- **The decode is greedy.** The protocol sets `--temperature 0`, so a reply does not depend on a sampling seed.
 
 ### Attention backend
 

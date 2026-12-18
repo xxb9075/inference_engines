@@ -1,0 +1,354 @@
+{
+  "run": {
+    "run_id": "20261218_vllm_serve_settings",
+    "date": "2026-12-18",
+    "commit": "4cc0dd4cb9",
+    "question": "How do --gpu-memory-utilization and --max-model-len change the memory plan that vllm serve logs at startup?",
+    "level": "system",
+    "stages": [
+      1
+    ]
+  },
+  "platform": {
+    "device": "NVIDIA GeForce RTX 4090 (GPU 1 of 2), 24,564 MiB, compute capability 8.9, power limit 450 W",
+    "processors": [
+      "RTX 4090",
+      "Ryzen 9 9950X (host)"
+    ],
+    "sdk_versions": {
+      "driver": "580.196.07 (CUDA 13.0)",
+      "torch": "2.14.0+cu130",
+      "flashinfer": "0.7.6.post1",
+      "vllm": "0.35.0+precompiled"
+    },
+    "tool_versions": {
+      "vllm bench serve": "0.35.0 at the pin",
+      "nvidia-smi": "580.196.07"
+    }
+  },
+  "workload": {
+    "model": "Qwen/Qwen3.5-2B at revision 15852e8c16360a2fea060d615a32b45270f8a8fc",
+    "binary_checksum": "",
+    "precision": "bfloat16 weights and KV cache",
+    "input_set": "no request: one start per setting",
+    "configuration": {
+      "default": "vllm serve Qwen/Qwen3.5-2B --revision 15852e8c16360a2fea060d615a32b45270f8a8fc ",
+      "len_32k": "vllm serve Qwen/Qwen3.5-2B --revision 15852e8c16360a2fea060d615a32b45270f8a8fc --max-model-len 32768",
+      "len_4k": "vllm serve Qwen/Qwen3.5-2B --revision 15852e8c16360a2fea060d615a32b45270f8a8fc --max-model-len 4096",
+      "util_0.5": "vllm serve Qwen/Qwen3.5-2B --revision 15852e8c16360a2fea060d615a32b45270f8a8fc --gpu-memory-utilization 0.5",
+      "util_0.3": "vllm serve Qwen/Qwen3.5-2B --revision 15852e8c16360a2fea060d615a32b45270f8a8fc --gpu-memory-utilization 0.3",
+      "util_0.3_len_64k": "vllm serve Qwen/Qwen3.5-2B --revision 15852e8c16360a2fea060d615a32b45270f8a8fc --gpu-memory-utilization 0.3 --max-model-len 65536",
+      "util_0.3_len_64k_seqs_64": "vllm serve Qwen/Qwen3.5-2B --revision 15852e8c16360a2fea060d615a32b45270f8a8fc --gpu-memory-utilization 0.3 --max-model-len 65536 --max-num-seqs 64",
+      "util_0.3_len_32k_seqs_64": "vllm serve Qwen/Qwen3.5-2B --revision 15852e8c16360a2fea060d615a32b45270f8a8fc --gpu-memory-utilization 0.3 --max-model-len 32768 --max-num-seqs 64"
+    }
+  },
+  "protocol": {
+    "instruments": [
+      {
+        "stage": 1,
+        "tool": "the startup log of vllm serve",
+        "kind": "device",
+        "mode": "INFO level"
+      },
+      {
+        "stage": 1,
+        "tool": "nvidia-smi",
+        "kind": "device",
+        "mode": "one sample after /health answers"
+      }
+    ],
+    "confirmed_by_user": true,
+    "run_type": "cold",
+    "state": "a new server per setting, GPU 1 empty before each start",
+    "warmup": 0,
+    "repeats": 1,
+    "statistic": "one start",
+    "device_state": {
+      "power_limit_w": 450,
+      "other_load": "none on GPU 1"
+    },
+    "deviations": [
+      "One start per setting. The plan of the default setting matched the same plan of the context sweep (2,300 blocks, 15.16 GiB)."
+    ]
+  },
+  "summary": [
+    {
+      "name": "default: KV blocks",
+      "value": 2300.0,
+      "unit": "count",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "default: KV cache",
+      "value": 15.16,
+      "unit": "GiB",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "default: memory available for the KV cache",
+      "value": 17.37,
+      "unit": "GiB",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "default: maximum concurrency at max_model_len",
+      "value": 4.95,
+      "unit": "x",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "default: GPU memory in use when ready",
+      "value": 21649,
+      "unit": "MiB",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "default: time to ready",
+      "value": 28.01,
+      "unit": "s",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "len_32k: KV blocks",
+      "value": 2302.0,
+      "unit": "count",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "len_32k: KV cache",
+      "value": 15.18,
+      "unit": "GiB",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "len_32k: memory available for the KV cache",
+      "value": 17.37,
+      "unit": "GiB",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "len_32k: maximum concurrency at max_model_len",
+      "value": 34.88,
+      "unit": "x",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "len_32k: GPU memory in use when ready",
+      "value": 21655,
+      "unit": "MiB",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "len_32k: time to ready",
+      "value": 28.01,
+      "unit": "s",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "len_4k: KV blocks",
+      "value": 2302.0,
+      "unit": "count",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "len_4k: KV cache",
+      "value": 15.18,
+      "unit": "GiB",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "len_4k: memory available for the KV cache",
+      "value": 17.37,
+      "unit": "GiB",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "len_4k: maximum concurrency at max_model_len",
+      "value": 135.41,
+      "unit": "x",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "len_4k: GPU memory in use when ready",
+      "value": 21655,
+      "unit": "MiB",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "len_4k: time to ready",
+      "value": 30.01,
+      "unit": "s",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "util_0.5: KV blocks",
+      "value": 746.0,
+      "unit": "count",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "util_0.5: KV cache",
+      "value": 4.92,
+      "unit": "GiB",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "util_0.5: memory available for the KV cache",
+      "value": 5.61,
+      "unit": "GiB",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "util_0.5: maximum concurrency at max_model_len",
+      "value": 1.6,
+      "unit": "x",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "util_0.5: GPU memory in use when ready",
+      "value": 11161,
+      "unit": "MiB",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "util_0.5: time to ready",
+      "value": 27.01,
+      "unit": "s",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "util_0.3: start",
+      "value": "failed",
+      "unit": "",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/util_0.3.log",
+      "note": "ValueError: To serve at least one request with the model's max seq len (262144), (3.07 GiB KV cache is needed, which is larger than the available KV cache memory (0.9 GiB). Based on the available memory, the estimated maximum model length is 73152. The KV cache gets what is left after the model and "
+    },
+    {
+      "name": "util_0.3_len_64k: start",
+      "value": "failed",
+      "unit": "",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/util_0.3_len_64k.log",
+      "note": "ValueError: max_num_seqs (256) exceeds available Mamba cache blocks (137). Each decode sequence requires one Mamba cache block, so CUDA graph capture cannot proceed. Please lower max_num_seqs to at most 137 or increase gpu_memory_utilization."
+    },
+    {
+      "name": "util_0.3_len_64k_seqs_64: start",
+      "value": "failed",
+      "unit": "",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/util_0.3_len_64k_seqs_64.log",
+      "note": "ValueError: To serve at least one request with the model's max seq len (65536), (0.81 GiB KV cache is needed, which is larger than the available KV cache memory (0.8 GiB). Based on the available memory, the estimated maximum model length is 64512. The KV cache gets what is left after the model, its "
+    },
+    {
+      "name": "util_0.3_len_32k_seqs_64: KV blocks",
+      "value": 122.0,
+      "unit": "count",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "util_0.3_len_32k_seqs_64: KV cache",
+      "value": 0.81,
+      "unit": "GiB",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "util_0.3_len_32k_seqs_64: memory available for the KV cache",
+      "value": 1.11,
+      "unit": "GiB",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "util_0.3_len_32k_seqs_64: maximum concurrency at max_model_len",
+      "value": 1.85,
+      "unit": "x",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "util_0.3_len_32k_seqs_64: GPU memory in use when ready",
+      "value": 6149,
+      "unit": "MiB",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    },
+    {
+      "name": "util_0.3_len_32k_seqs_64: time to ready",
+      "value": 27.01,
+      "unit": "s",
+      "statistic": "one start",
+      "kind": "device",
+      "source_file": "raw/settings.json"
+    }
+  ],
+  "raw": [
+    "raw/settings.json",
+    "raw/default.log",
+    "raw/len_32k.log",
+    "raw/len_4k.log",
+    "raw/util_0.5.log",
+    "raw/util_0.3.log",
+    "raw/util_0.3_len_64k.log",
+    "raw/util_0.3_len_64k_seqs_64.log",
+    "raw/util_0.3_len_32k_seqs_64.log"
+  ]
+}

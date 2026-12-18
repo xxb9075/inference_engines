@@ -1,0 +1,1099 @@
+<!doctype html>
+<!--
+  Report template of teach-ai-system and teach-ai-kernel.
+  Do not edit a report by hand. Write analysis.json, then run scripts/build_report.py.
+  The script replaces the data marker below. The page needs no network (the font link is optional).
+  Colour roles follow teach-videolize: blue = structure, pink = named quantity, cyan = operation,
+  lime = data movement, orange = highlighted data, purple = selected element.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+<style>
+:root {
+  --bg: #0e1120; --panel: rgba(255,255,255,0.035); --panel2: rgba(255,255,255,0.06);
+  --line: rgba(124,134,238,0.28); --text: #e8eaf2; --text2: #9aa0b4; --grey: #8a8fa3;
+  --blue: #7c86ee; --pink: #f0798f; --cyan: #78d2f5; --lime: #a5f04a; --orange: #f5b476; --purple: #c778f5;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  color: var(--text); font: 400 15px/1.5 Inter, system-ui, sans-serif; min-height: 100vh;
+  background:
+    radial-gradient(1200px 700px at 30% 0%, rgba(124,134,238,0.08), transparent 70%),
+    linear-gradient(rgba(124,134,238,0.04) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(124,134,238,0.04) 1px, transparent 1px) 0 0 / 48px 48px, var(--bg);
+}
+#app { max-width: 1480px; margin: 0 auto; padding: 28px 24px 64px; }
+h1 { font: 700 30px/1.2 Inter, sans-serif; margin: 0 0 6px; }
+h2 { font: 600 13px Inter, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text2); margin: 0 0 12px; }
+h3 { font: 600 18px Inter, sans-serif; margin: 0 0 4px; }
+.sub { color: var(--text2); margin: 0 0 14px; max-width: 110ch; }
+.mono, td.n, .v { font-family: var(--mono); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.chip { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-size: 13px; color: var(--text2); white-space: nowrap; }
+.chip b { color: var(--text); font: 600 13px var(--mono); margin-left: 6px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.tabs { margin: 22px 0 16px; }
+button { font: 600 14px Inter, sans-serif; color: var(--text2); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 999px; padding: 8px 18px; cursor: pointer; transition: all .2s; }
+button:hover { color: var(--text); border-color: var(--blue); }
+button.on { color: #0e1120; background: var(--lime); border-color: var(--lime); }
+button.small { padding: 5px 12px; font-size: 13px; }
+button.link { border: 0; background: none; padding: 0; color: var(--cyan); font: 600 13px Inter, sans-serif; }
+.badge { font: 600 11px var(--mono); padding: 2px 7px; border-radius: 6px; border: 1px solid currentColor; white-space: nowrap; }
+.s-measured { color: var(--lime); } .s-predicted { color: var(--orange); } .s-plan { color: var(--cyan); } .s-fitted { color: var(--purple); }
+.legend { font-size: 12px; color: var(--text2); gap: 14px; margin-top: 10px; }
+
+/* contract gauge */
+.gauge { margin-top: 16px; display: grid; grid-template-columns: minmax(260px, 1fr) minmax(260px, 1.2fr); gap: 16px; }
+.big { font: 700 38px var(--mono); color: var(--pink); }
+.big small { font: 500 15px var(--mono); color: var(--text2); margin-left: 6px; }
+.track { height: 14px; border-radius: 7px; background: var(--panel2); overflow: hidden; margin: 10px 0 6px; }
+.track i { display: block; height: 100%; width: 0; background: var(--pink); border-radius: 7px; transition: width 1s cubic-bezier(.2,.7,.2,1); }
+.verdict { border-left: 3px solid var(--pink); padding-left: 14px; font-size: 16px; }
+
+/* stacked bar */
+.stack { position: relative; display: flex; height: 44px; border-radius: 10px; overflow: hidden; background: var(--panel2); margin: 14px 0 8px; }
+.stack .seg { height: 100%; min-width: 1px; border-right: 1px solid var(--bg); cursor: pointer; transition: flex-grow .7s cubic-bezier(.2,.7,.2,1), opacity .2s, filter .2s; opacity: .82; }
+.stack .seg:hover, .stack .seg.sel { opacity: 1; filter: brightness(1.25); }
+.stack .seg.dim { opacity: .3; }
+.stack.profile { align-items: flex-end; background: none; } .stack.profile .seg { flex-grow: 1 !important; border-radius: 3px 3px 0 0; transition: height .7s cubic-bezier(.2,.7,.2,1); }
+.playhead { position: absolute; top: -4px; bottom: -4px; width: 3px; background: var(--lime); border-radius: 2px; left: 0; opacity: 0; box-shadow: 0 0 12px var(--lime); }
+.stacklegend { font-size: 12px; color: var(--text2); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+/* two columns */
+.split > *, .ksplit > *, .gauge > * { min-width: 0; }
+#detail, #sdet { overflow-x: auto; }
+.note.mono { word-break: break-all; }
+.split { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 18px; }
+.arch { max-height: 78vh; overflow: auto; position: sticky; top: 12px; }
+.dag { position: relative; }
+.dag svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.dag .glab { position: absolute; left: 0; font-size: 11.5px; color: var(--text2); display: flex; justify-content: space-between; border-top: 1px dashed var(--line); padding-top: 3px; }
+.gn { position: absolute; border: 1.5px solid var(--line); border-radius: 9px; padding: 6px 10px; cursor: pointer; background: #161a30; overflow: hidden;
+  transition: border-color .2s, box-shadow .2s; }
+.gn:hover { border-color: var(--blue); }
+.gn.sel { border-color: var(--purple); box-shadow: 0 0 0 1px var(--purple), 0 0 22px rgba(199,120,245,.25); }
+.gn.live { border-color: var(--lime); box-shadow: 0 0 14px rgba(165,240,74,.35); }
+.gn.pseudo { border-style: dashed; cursor: default; background: none; color: var(--text2); }
+.gn .fill { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; border-radius: 0 2px 2px 0; transition: width .7s cubic-bezier(.2,.7,.2,1); }
+.gn .nl { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; white-space: nowrap; }
+.gn .nm { font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; }
+.gn .v { font-size: 12.5px; color: var(--text); } .gn .v small { color: var(--text2); margin-left: 6px; }
+.gn .fmath { font: 400 11.5px var(--mono); color: var(--pink); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gn .tag { font: 500 10.5px var(--mono); color: var(--orange); border: 1px solid currentColor; border-radius: 5px; padding: 0 4px; margin-left: 6px; }
+.scroll { overflow-x: auto; }
+h2.sec { color: var(--blue); font-size: 12px; margin: 26px 0 10px; display: flex; align-items: center; gap: 12px; } h2.sec::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+[data-tip] { cursor: help; }
+.qg { font: 600 11px Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--blue); margin-left: 10px; } .qg:first-child { margin-left: 0; }
+.gn .fops { font: 400 11px var(--mono); color: var(--grey); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex { margin: 12px 0 4px; } .exrow { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+.exn { width: 118px; font: 600 12.5px var(--mono); } .exn small { display: block; font-weight: 400; color: var(--grey); font-size: 10.5px; }
+.cell { min-width: 74px; text-align: right; font: 500 12px var(--mono); padding: 4px 7px; border-radius: 6px; border: 1px solid var(--line); background: rgba(255,255,255,.04); }
+.exop { margin: 6px 0 6px 124px; font: 600 12px var(--mono); }
+.exrow.out .cell { opacity: 0; animation: cellin .45s ease forwards; } .exrow.out.move .cell { animation-name: cellmove; }
+@keyframes cellin { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes cellmove { from { opacity: 0; transform: translateX(-46px); } to { opacity: 1; transform: none; } }
+.sofar { display: grid; grid-template-columns: 110px 1fr 90px; gap: 4px 10px; align-items: center; font-size: 12px; color: var(--text2); margin-top: 6px; }
+.sofar .mini { height: 6px; background: rgba(255,255,255,.08); border-radius: 3px; overflow: hidden; } .sofar .mini i { display: block; height: 100%; width: 0; transition: width .6s; }
+.k-device { color: var(--lime); } .k-simulator { color: var(--orange); } .k-plan { color: var(--cyan); }
+.specs { display: grid; grid-template-columns: repeat(var(--nspec, 3), minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
+.sumg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; font-size: 13px; }
+.sumg > div { display: grid; grid-template-columns: 38% 1fr; gap: 10px; padding: 5px 0; border-bottom: 1px solid rgba(124,134,238,.12); }
+.sumg > div > span:first-child { color: var(--text2); }
+.specs td:first-child { color: var(--text2); width: 34%; }
+.specs td { font-size: 13px; padding: 4px 8px; overflow-wrap: anywhere; }
+.specs > * { min-width: 0; }
+.specs table { table-layout: fixed; }
+.dotp { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; }
+
+/* detail */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 12px 0 18px; }
+.card { background: var(--panel2); border-radius: 10px; padding: 10px 12px; }
+.card .k { font-size: 12px; color: var(--text2); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 6px; white-space: nowrap; }
+.card .val { font: 600 20px var(--mono); margin-top: 2px; }
+.card .sh { font: 500 12px var(--mono); color: var(--text2); }
+.card .mini { height: 4px; background: rgba(255,255,255,.08); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+.card .mini i { display: block; height: 100%; width: 0; background: var(--blue); transition: width .7s; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font: 600 11px Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--text2); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+td { padding: 6px 8px; border-bottom: 1px solid rgba(124,134,238,.12); vertical-align: top; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+td .bar { display: inline-block; height: 8px; border-radius: 4px; background: var(--blue); vertical-align: middle; margin-right: 8px; transition: width .7s; }
+.sect { margin-top: 20px; }
+.note { font-size: 12.5px; color: var(--text2); }
+.src { font-size: 12px; color: var(--grey); margin-top: 24px; }
+.src li { margin: 2px 0; }
+.tip { position: fixed; pointer-events: none; background: #171b33; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+  font-size: 12.5px; z-index: 9; opacity: 0; transition: opacity .12s; max-width: 340px; }
+.tip b { font-family: var(--mono); }
+svg text { font-family: var(--mono); fill: var(--text2); font-size: 12px; }
+svg .lbl { fill: var(--text); font-size: 12.5px; }
+
+/* kernel */
+.ksplit { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 18px; }
+.lanes { width: 100%; }
+.step-row { cursor: pointer; }
+.step-row rect.hit { fill: transparent; }
+.step-row:hover rect.hit { fill: rgba(124,134,238,.07); }
+.step-row.sel rect.hit { fill: rgba(199,120,245,.12); }
+.token { fill: var(--lime); filter: drop-shadow(0 0 6px var(--lime)); }
+/* the hardware map: one fixed figure of the platform, above the tabs */
+.hw { position: sticky; top: 8px; z-index: 6; background: #14172a; padding: 12px 16px; margin-bottom: 12px; }
+.hw h2 { margin: 0; } .hw svg { display: block; margin: 6px auto 0; max-width: 1000px; }
+.hwn rect { fill: #1a1e33; stroke-width: 1.4; } .hwn.k-processor rect { stroke: var(--cyan); } .hwn.k-memory rect { stroke: var(--lime); }
+.hwn.dim rect { stroke-opacity: .35; } .hwn.dim text { opacity: .45; } .hwn.on rect { stroke-width: 2.8; fill: #232a4a; } .hwn.pulse rect { animation: hwpulse .9s ease-in-out infinite; }
+.hwe { stroke-width: 1.8; opacity: .5; } .hwe.on { stroke-width: 3.6; opacity: 1; }
+.hwg rect { fill: rgba(124,134,238,.035); stroke: rgba(124,134,238,.45); stroke-dasharray: 4 4; } .hwg text { font-size: 10.5px; fill: var(--blue); }
+.hwn .hwbar { fill: var(--pink); stroke: none; transition: width .5s; } .hwn.k-memory .hwbar { fill: var(--lime); } .hwn .hwval { fill: var(--text); font-weight: 600; }
+.plats { margin-bottom: 10px; } .plats .qg { margin-right: 4px; }
+.hwtok { filter: drop-shadow(0 0 6px currentColor); }
+@keyframes hwpulse { 50% { fill: #36448a; } }
+.arch { top: calc(var(--hwh, 0px) + 12px); max-height: calc(78vh - var(--hwh, 0px)); }
+@media (max-height: 900px) { .hw { position: static; } }
+pre { background: rgba(0,0,0,.28); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 500 13px/1.5 var(--mono); overflow: auto; margin: 8px 0; white-space: pre-wrap; }
+.cls { font: 600 11px var(--mono); padding: 2px 7px; border-radius: 6px; }
+/* a direction of the generalized roofline: a coloured disc with its number, then its name */
+.dir { display: inline-flex; align-items: center; gap: 7px; padding: 2px 11px 2px 2px; margin: 2px 5px 2px 0; border-radius: 999px; white-space: nowrap;
+  border: 1px solid var(--dc); background: color-mix(in srgb, var(--dc) 13%, transparent); color: var(--text); font: 600 12.5px Inter, system-ui, sans-serif; }
+.dn { display: inline-grid; place-items: center; width: 1.35em; height: 1.35em; border-radius: 50%; background: var(--dc); color: #0e1120; font: 800 .82em/1 Inter, system-ui, sans-serif; vertical-align: .08em; margin: 0 1px; }
+.dir b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--dc); color: #0e1120; font: 800 13px/1 Inter, system-ui, sans-serif; }
+.dirwrap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 1000px) { .dirwrap { grid-template-columns: 1fr; } }
+.dircard h3 { margin: 2px 0 8px; font-size: 17px; } .dircard .mv { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; margin: 10px 0; }
+.dircard .mv span.t { color: var(--text2); font-size: 13px; } .dircard dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 10px 0 0; font-size: 13px; }
+.dircard dt { color: var(--grey); } .dircard dd { margin: 0; }
+.golinks { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; }
+.golk { background: none; border: 0; padding: 0; text-align: left; color: var(--cyan); font: inherit; font-size: 12.5px; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.golk:hover { color: var(--text); }
+.ex1 { margin-top: 6px; font-size: 12.5px; color: var(--text2); border-left: 2px solid var(--orange); padding-left: 8px; }
+.ex1 b { color: var(--orange); font-weight: 600; } .ex1 .xph { color: var(--purple); font-size: 12px; }
+tr.xprow > td { padding: 0 0 14px; background: rgba(199,120,245,.05); border-bottom: 1px solid var(--line); }
+.xp { padding: 12px 14px 4px; } .xphead { justify-content: space-between; align-items: flex-start; gap: 16px; } .xptext { font-size: 13.5px; max-width: 980px; }
+.xpeq { margin: 8px 0 2px; font: 500 13px var(--mono); color: var(--cyan); } .xpeq div { margin: 2px 0; }
+.xpcases { display: grid; gap: 14px; margin-top: 10px; } .xpcase { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.02); }
+.xpname { font-weight: 600; font-size: 14px; } .xpcase .note { font-size: 12px; }
+.xpsvg { width: 100%; display: block; margin-top: 6px; } .xpsvg text { font: 11.5px var(--mono); fill: var(--text2); } .xpsvg text.xplane { fill: var(--text); font-weight: 600; }
+.xpsvg text.xpon { fill: var(--text); font-weight: 600; } .xpsvg g.xpst { cursor: pointer; }
+.xpdet { min-height: 64px; margin-top: 6px; } .xpdet .exn { width: 104px; } .xpdet .cell { min-width: 62px; }
+.xpdet .cell.mk { border-color: var(--orange); color: var(--orange); } .xpdet p { margin: 4px 0 0; font-size: 12.5px; color: var(--text2); }
+.xpbar { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; margin-top: 8px; font: 600 12.5px var(--mono); }
+.xpbar .tr { height: 10px; border-radius: 5px; background: rgba(255,255,255,.06); overflow: hidden; } .xpbar .tr span { display: block; height: 100%; background: var(--pink); transition: width .5s ease; }
+.swgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 18px; }
+.swgrid h3 { margin: 0 0 4px; font-size: 14px; }
+.rfwrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 1100px) { .rfwrap { grid-template-columns: 1fr; } }
+.rfsvg text { fill: var(--text2); font-size: 11px; } .rfsvg .rfl { fill: var(--text); font: 700 13px Inter, system-ui, sans-serif; paint-order: stroke; stroke: #0e1120; stroke-width: 4px; }
+.rfsvg .rp.hov { opacity: 1 !important; } .rfsvg .rp.hov circle { stroke-width: 3; } tr.rfr.hov td { background: rgba(124,134,238,.1); }
+.rft .rfgo { display: block; margin-top: 2px; font-size: 12px; text-align: left; }
+.rfread { min-height: 66px; margin: 0 0 6px; font-size: 14px; } .rfdir { display: grid; gap: 3px; margin-top: 5px; font-size: 13px; color: var(--text2); }
+.rft td .sw { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
+tr.pick { cursor: pointer; } tr.pick:hover td { background: rgba(124,134,238,.07); } tr.pick.on td { background: rgba(124,134,238,.15); }
+.dsvg text { fill: var(--text2); font-size: 11px; } .dsvg .dl { font: 700 12.5px Inter, system-ui, sans-serif; }
+.dsvg .draw { stroke-dasharray: 700; stroke-dashoffset: 700; animation: draw .8s ease forwards; } @keyframes draw { to { stroke-dashoffset: 0; } }
+.dsvg .pop { opacity: 0; animation: popin .45s ease forwards; } @keyframes popin { to { opacity: 1; } }
+.dsvg .ring { transform-box: fill-box; transform-origin: center; animation: ring 1.8s ease-out infinite; } @keyframes ring { from { transform: scale(.7); opacity: .9; } to { transform: scale(2.4); opacity: 0; } }
+.c-memory { background: rgba(165,240,74,.14); color: var(--lime); } .c-compute { background: rgba(120,210,245,.14); color: var(--cyan); }
+.c-communication { background: rgba(245,180,118,.16); color: var(--orange); } .c-control { background: rgba(138,143,163,.18); color: var(--grey); }
+.fade { animation: fade .35s ease both; } @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 1000px) { .split, .ksplit, .gauge, .specs, .sumg { grid-template-columns: 1fr; } .arch { position: static; max-height: none; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="tip" id="tip"></div>
+<script id="data" type="application/json">{"schema": "ai_report/1", "kind": "system", "title": "Qwen3.5-2B on vLLM: where the GPU time goes as the context grows", "subtitle": "The detailed analysis of the context length report. It explains why TTFT and TPOT grow at three operating points: a decode step at 1K and at 254K tokens of context, and the prefill of a 254K prompt. The Sweep tab shows the trend between them. vLLM v0.35.0 on one RTX 4090, measured on 2026-12-18.", "specs": [{"title": "Model", "rows": [["Name", "Qwen/Qwen3.5-2B, revision 15852e8c"], ["Layers", "24: 6 full attention, 18 Gated DeltaNet"], ["Precision", "bfloat16 weights and KV cache"], ["Weights read per step", "3.76 GB, of which the unembed matrix is 1.02 GB"], ["KV per token of context", "12,288 bytes (6 layers x 2 heads x 256 x 2 x 2 bytes)"], ["Maximum context", "262,144 tokens"]]}, {"title": "Hardware", "rows": [["GPU", "RTX 4090, 24,564 MiB, 450 W limit"], ["Compute roof", "168.4 TFLOPS bfloat16, measured"], ["Memory roof", "955 GB/s, measured"], ["Host", "Ryzen 9 9950X, PCIe to the GPU"], ["Engine", "vLLM v0.35.0, CUDA graphs on, step budget 2,048 tokens"]]}], "summary": {"title": "Measured at each end of the sweep (median of 20 requests)", "rows": [["TTFT at 1,024 / 260,096 tokens", "30.5 ms / 19.80 s"], ["TPOT at 1,024 / 260,096 tokens", "4.58 / 8.17 ms"], ["GPU kernel time of one decode step, 1K / 254K", "4.71 / 8.31 ms"], ["KV pool held by one request, 1K / 254K", "0.4 % / 20.2 %"]]}, "profile": {"platform": "RTX 4090 (GPU 1), driver 580.196.07, CUDA 13.0, no other process on the GPU", "instruments": [{"gives": "TTFT, TPOT, request latency", "instrument": "vllm bench serve, 20 requests per length after 5 warm-up requests", "kind": "device"}, {"gives": "KV pool use, running and waiting requests", "instrument": "/metrics of the server, 4 samples per second", "kind": "device"}, {"gives": "GPU time per kernel, prefill and decode", "instrument": "Nsight Systems 2024.5.1 with --cuda-graph-trace=node, 1 request per length", "kind": "device", "limit": "The time of the weight matrices is one sum. The report divides it between the blocks by their weight bytes (fitted)."}, {"gives": "FLOP and bytes per block", "instrument": "the cost model of topics/inference_basics/src/cost.py and config.json of the model", "kind": "plan"}]}, "hardware": {"name": "one RTX 4090 in a workstation", "chips": [{"id": "host", "name": "Host"}, {"id": "card", "name": "RTX 4090"}], "nodes": [{"id": "cpu", "kind": "processor", "name": "Ryzen 9 9950X", "note": "API server, scheduler", "chip": "host"}, {"id": "dram", "kind": "memory", "name": "Host DRAM", "note": "requests, tokens", "chip": "host"}, {"id": "gpu", "kind": "processor", "name": "128 SMs", "note": "168 TFLOPS bfloat16", "chip": "card"}, {"id": "vram", "kind": "memory", "name": "GDDR6X", "note": "24 GiB, 955 GB/s", "chip": "card"}], "edges": [{"from": "cpu", "to": "dram", "kind": "memory", "note": "host memory"}, {"from": "gpu", "to": "vram", "kind": "memory", "note": "955 GB/s, measured"}, {"from": "cpu", "to": "gpu", "kind": "communication", "note": "PCIe: token ids in, token ids out, one launch of a CUDA graph per step"}]}, "points": [{"id": "decode_1k", "name": "Decode, 1K", "x": 1024, "note": "One decode step makes one output token. Here the context is 1,152 tokens: 1,024 prompt tokens and 128 output tokens, the middle of the reply.", "verdict": "Each output token at 1K is limited by memory. The step reads 3.76 GB of weights, and the weight kernels take 4.29 of its 4.71 ms. Fewer weight bytes (③), such as weights in 8 bits, is the first lever.", "contract": {"metric": "TPOT at 1,024 prompt tokens", "unit": "ms", "value": 4.581, "budget": 9.16, "budget_label": "2 x the TPOT at 1,024 tokens", "accuracy": {"label": "hidden code returned at 1,024 tokens", "value": "8 of 9", "note": "topics/context_length/doc/records/profiles/20261218_vllm_context_sweep/results.json"}, "derived": [{"label": "tokens per second", "value": "218"}]}}, {"id": "decode_254k", "name": "Decode, 254K", "x": 260096, "default": true, "note": "One decode step near the maximum context: 260,096 prompt tokens and 128 output tokens.", "verdict": "Each output token near the maximum context is limited by memory. The step reads 3.76 GB of weights and 3.20 GB of KV cache, and the attention read takes 45 % of the step. Fewer bytes (③) in the weights and in the KV cache are the first levers.", "contract": {"metric": "TPOT at 260,096 prompt tokens", "unit": "ms", "value": 8.169, "budget": 9.16, "budget_label": "2 x the TPOT at 1,024 tokens", "accuracy": {"label": "hidden code returned at 260,096 tokens", "value": "9 of 9", "note": "topics/context_length/doc/records/profiles/20261218_vllm_context_sweep/results.json"}, "derived": [{"label": "tokens per second", "value": "122"}, {"label": "x the 1K TPOT", "value": "1.78"}]}}, {"id": "prefill_254k", "name": "Prefill, 254K", "x": 260096, "note": "The prefill is the pass over the whole prompt before the first output token. Here it covers 260,096 prompt tokens, in 151 steps of 1,728 tokens.", "verdict": "The wait for the first token of a 254K prompt is limited by compute. Attention takes 13.54 s of the 19.10 s of kernel time, at 0.73 of the compute roof. A better use of the compute units in attention (④) is the first lever, then less work (⑦) when a prefix repeats.", "contract": {"metric": "TTFT at 260,096 prompt tokens", "unit": "s", "value": 19.8, "accuracy": {"label": "hidden code returned at 260,096 tokens", "value": "9 of 9", "note": "topics/context_length/doc/records/profiles/20261218_vllm_context_sweep/results.json"}, "derived": [{"label": "prompt tokens per second", "value": "13,138"}, {"label": "x the 1K TTFT", "value": "649"}]}}], "contract": {"status": "measured"}, "processors": [{"id": "gpu", "name": "RTX 4090", "peak": 168400000000000.0, "peak_unit": "FLOP/s", "note": "bfloat16 product rate, measured in the GEMM note"}], "memory": [{"name": "GDDR6X of the GPU", "size": 25757220864, "bandwidth": 955000000000.0, "bandwidth_status": "measured", "demand": [{"name": "weights", "bytes": 4488240824.32, "status": "measured"}, {"name": "KV pool (2,300 blocks)", "bytes": 16277926051.84, "status": "measured"}, {"name": "KV of one request at 260,224 tokens", "bytes": 3197632512, "status": "predicted"}]}], "crossings": [], "quantities": [{"id": "time_decode_1k", "metric": "time", "point": "decode_1k", "label": "Time", "group": "Time", "unit": "ms", "status": "fitted", "source": "kernel_split.py: measured per kernel kind. The time of the layer matrices is divided between the blocks by weight bytes (fitted).", "help": "Time of one decode step at a context of 1,152 tokens.", "decimals": 3, "default": true}, {"id": "time_decode_254k", "metric": "time", "point": "decode_254k", "label": "Time", "group": "Time", "unit": "ms", "status": "fitted", "source": "kernel_split.py: measured per kernel kind. The time of the layer matrices is divided between the blocks by weight bytes (fitted).", "help": "Time of one decode step at a context of 260,224 tokens.", "decimals": 3, "default": true}, {"id": "time_prefill_254k", "metric": "time", "point": "prefill_254k", "label": "Time", "group": "Time", "unit": "ms", "status": "fitted", "source": "kernel_split.py: measured per kernel kind. The time of the layer matrices is divided between the blocks by weight bytes (fitted).", "help": "Time of the prefill of 260,096 tokens, in 151 steps of 1,728 tokens.", "decimals": 3, "default": true}, {"id": "flops_decode_1k", "metric": "flops", "point": "decode_1k", "label": "FLOP", "group": "Compute", "unit": "", "status": "predicted", "source": "2 per weight and token, 8,192 per (query, key) pair in each attention layer, 4 per state number", "help": "FLOP of one decode step at a context of 1,152 tokens."}, {"id": "flops_decode_254k", "metric": "flops", "point": "decode_254k", "label": "FLOP", "group": "Compute", "unit": "", "status": "predicted", "source": "2 per weight and token, 8,192 per (query, key) pair in each attention layer, 4 per state number", "help": "FLOP of one decode step at a context of 260,224 tokens."}, {"id": "flops_prefill_254k", "metric": "flops", "point": "prefill_254k", "label": "FLOP", "group": "Compute", "unit": "", "status": "predicted", "source": "2 per weight and token, 8,192 per (query, key) pair in each attention layer, 4 per state number", "help": "FLOP of the prefill of 260,096 tokens, in 151 steps of 1,728 tokens."}, {"id": "bytes_decode_1k", "metric": "bytes", "point": "decode_1k", "label": "Bytes", "group": "Memory", "unit": "B", "status": "predicted", "source": "weights once per step, keys and values, the read and write of each state; activations left out", "help": "Bytes of one decode step at a context of 1,152 tokens."}, {"id": "bytes_decode_254k", "metric": "bytes", "point": "decode_254k", "label": "Bytes", "group": "Memory", "unit": "B", "status": "predicted", "source": "weights once per step, keys and values, the read and write of each state; activations left out", "help": "Bytes of one decode step at a context of 260,224 tokens."}, {"id": "bytes_prefill_254k", "metric": "bytes", "point": "prefill_254k", "label": "Bytes", "group": "Memory", "unit": "B", "status": "predicted", "source": "weights once per step, keys and values, the read and write of each state; activations left out", "help": "Bytes of the prefill of 260,096 tokens, in 151 steps of 1,728 tokens."}, {"id": "weights", "label": "Weights", "group": "Memory", "unit": "B", "status": "plan", "source": "config.json of the model", "help": "The weight bytes of the block."}], "nodes": [{"name": "Gated DeltaNet mixers", "group": "mixer", "processor": "gpu", "repeat": 18, "shape_out": "(1, 2048) bfloat16", "values": {"time_decode_1k": 0.9852, "flops_decode_1k": 777093120, "bytes_decode_1k": 797294592, "time_decode_254k": 1.0122, "flops_decode_254k": 777093120, "bytes_decode_254k": 797294592, "time_prefill_254k": 1717.5557, "flops_prefill_254k": 202118812139520, "bytes_prefill_254k": 120391483392, "weights": 758218752}, "hw": {"gpu": "time", "vram": "bytes"}, "note": "18 layers with a fixed state of 16 x 128 x 128 numbers each. Their own kernels take 0.09 ms of a decode step at 1K, 0.12 ms at 254K, and 0.43 s of the prefill at 254K."}, {"name": "Full-attention mixers", "group": "mixer", "processor": "gpu", "repeat": 6, "shape_out": "(1, 2048) bfloat16", "values": {"time_decode_1k": 0.3487, "flops_decode_1k": 232783872, "bytes_decode_1k": 190316544, "time_decode_254k": 3.9128, "flops_decode_254k": 12966690816, "bytes_decode_254k": 3373793280, "time_prefill_254k": 13835.6868, "flops_prefill_254k": 1708389763645440, "bytes_prefill_254k": 270267580416, "weights": 176160768}, "hw": {"gpu": "time", "vram": "bytes"}, "note": "The only block that grows with the context. Decode: 0.14 ms at 1K, 3.71 ms at 254K. Prefill at 254K: 13.54 s of attention kernels, 71 % of the kernel time."}, {"name": "MLPs", "group": "mlp", "processor": "gpu", "repeat": 24, "shape_out": "(1, 2048) bfloat16", "values": {"time_decode_1k": 2.134, "flops_decode_1k": 1811939328, "bytes_decode_1k": 1811939328, "time_decode_254k": 2.1328, "flops_decode_254k": 1811939328, "bytes_decode_254k": 1811939328, "time_prefill_254k": 3083.5396, "flops_prefill_254k": 471278171455488, "bytes_prefill_254k": 273602838528, "weights": 1811939328}, "hw": {"gpu": "time", "vram": "bytes"}}, {"name": "Norms", "group": "other", "processor": "gpu", "repeat": 49, "shape_out": "(1, 2048) bfloat16", "values": {"time_decode_1k": 0.0816, "flops_decode_1k": 401408, "bytes_decode_1k": 602112, "time_decode_254k": 0.087, "flops_decode_254k": 401408, "bytes_decode_254k": 602112, "time_prefill_254k": 139.1656, "flops_prefill_254k": 104404615168, "bytes_prefill_254k": 156606922752, "weights": 200704}, "hw": {"gpu": "time", "vram": "bytes"}}, {"name": "Unembed", "group": "head", "processor": "gpu", "repeat": 1, "shape_out": "(1, 248320) float32", "values": {"time_decode_1k": 1.0617, "flops_decode_1k": 1017118720, "bytes_decode_1k": 1017118720, "time_decode_254k": 1.0615, "flops_decode_254k": 1017118720, "bytes_decode_254k": 1017118720, "flops_prefill_254k": 1017118720, "bytes_prefill_254k": 1017118720, "weights": 1017118720}, "hw": {"gpu": "time", "vram": "bytes"}, "note": "Runs after the CUDA graph of each decode step, at the memory roof: 1.02 GB in 1.06 ms. The prefill computes it for the last token only."}, {"name": "Other kernels", "group": "other", "processor": "gpu", "repeat": 1, "shape_out": "(1, 2048) bfloat16", "values": {"time_decode_1k": 0.103, "time_decode_254k": 0.1084, "time_prefill_254k": 323.0974}, "hw": {"gpu": "time", "vram": "bytes"}, "note": "Activations, rotary positions, the sampler, and the copies of the step."}], "edges_note": "Each layer adds its output to the residual stream. The blocks show the 24 layers by kind, not in their order of 3 Gated DeltaNet layers then 1 full-attention layer.", "footprint": [{"name": "Weights", "bytes": 4488240824.32, "status": "measured", "note": "the startup log, with the vision encoder"}, {"name": "KV pool", "bytes": 16277926051.84, "status": "measured", "note": "2,300 blocks, reserved at startup"}, {"name": "Keys and values of one request near the maximum", "bytes": 3197632512, "status": "predicted", "note": "12,288 bytes per token"}, {"name": "Gated DeltaNet state of one request", "bytes": 19537920, "status": "predicted", "note": "the same for any context"}], "measured": {"time_decode_1k": {"value": 4.581, "spread": "P10 4.58, P90 4.58 ms, 20 requests", "source": "TPOT of results.json, with the profiler off"}, "time_decode_254k": {"value": 8.169, "spread": "P10 8.16, P90 8.18 ms, 20 requests", "source": "TPOT of results.json, with the profiler off"}, "time_prefill_254k": {"value": 19797.539, "spread": "P10 19757.62, P90 19877.84 ms, 20 requests", "source": "TTFT of results.json, with the profiler off"}}, "roofline": [{"processor": "gpu", "point": "decode_1k", "peak": 168400000000000.0, "bandwidth": 955000000000.0, "ops_unit": "FLOP", "ops": "flops_decode_1k", "bytes": "bytes_decode_1k", "time": "time_decode_1k", "time_scale": 0.001, "weight": "time_decode_1k", "peak_source": "GEMM note, bfloat16 products", "bandwidth_source": "GEMM note, a large sum", "note": "One decode step at a context of 1,152 tokens."}, {"processor": "gpu", "point": "decode_254k", "peak": 168400000000000.0, "bandwidth": 955000000000.0, "ops_unit": "FLOP", "ops": "flops_decode_254k", "bytes": "bytes_decode_254k", "time": "time_decode_254k", "time_scale": 0.001, "weight": "time_decode_254k", "peak_source": "GEMM note, bfloat16 products", "bandwidth_source": "GEMM note, a large sum", "note": "One decode step at a context of 260,224 tokens."}, {"processor": "gpu", "point": "prefill_254k", "peak": 168400000000000.0, "bandwidth": 955000000000.0, "ops_unit": "FLOP", "ops": "flops_prefill_254k", "bytes": "bytes_prefill_254k", "time": "time_prefill_254k", "time_scale": 0.001, "weight": "time_prefill_254k", "peak_source": "GEMM note, bfloat16 products", "bandwidth_source": "GEMM note, a large sum", "note": "The prefill of 260,096 tokens, in 151 steps of 1,728 tokens."}], "sweep": {"title": "Sweep over the prompt length", "variable": "Prompt length", "unit": "tokens", "scale": "log", "note": "Prefill: the attention time passes the matrix time between 32K and 128K, and the binding term changes from the weights to the attention. Decode: only the attention read grows.", "charts": [{"title": "TTFT", "unit": "ms", "scale": "log", "series": [{"label": "measured", "status": "measured", "source": "vllm bench serve, median of 20 requests (results.json)", "values": [[1024, 30.5114], [2048, 55.0967], [4096, 111.2527], [8192, 218.7999], [16384, 457.8716], [32768, 1013.1954], [65536, 2446.2419], [131072, 6610.431], [196608, 12485.3944], [260096, 19797.5389]]}, {"label": "predicted", "status": "predicted", "source": "predict.py: the 1K value plus the extra work or bytes at the roofs", "values": [[1024, 30.5114], [2048, 47.6703], [4096, 82.9063], [8192, 157.0511], [16384, 320.0312], [32768, 704.7539], [65536, 1709.2492], [131072, 4658.4399], [196608, 8861.2305], [260096, 14128.1335]]}]}, {"title": "TPOT", "unit": "ms", "scale": "linear", "series": [{"label": "measured", "status": "measured", "source": "vllm bench serve, median of 20 requests (results.json)", "values": [[1024, 4.5806], [2048, 4.5995], [4096, 4.7178], [8192, 4.8106], [16384, 4.8698], [32768, 5.101], [65536, 5.5365], [131072, 6.4941], [196608, 7.346], [260096, 8.1687]]}, {"label": "predicted", "status": "predicted", "source": "predict.py: the 1K value plus the extra work or bytes at the roofs", "values": [[1024, 4.5806], [2048, 4.5938], [4096, 4.6201], [8192, 4.6728], [16384, 4.7782], [32768, 4.9891], [65536, 5.4107], [131072, 6.2539], [196608, 7.0972], [260096, 7.9141]]}]}, {"title": "Prefill kernel time by kind", "unit": "s", "scale": "log", "series": [{"label": "attention", "status": "measured", "source": "kernel_split.py of one profiled request per length", "values": [[1024, 0.0004], [8192, 0.0166], [32768, 0.2225], [131072, 3.4625], [260096, 13.5359]]}, {"label": "matrices", "status": "measured", "source": "kernel_split.py of one profiled request per length", "values": [[1024, 0.018], [8192, 0.1464], [32768, 0.5857], [131072, 2.3495], [260096, 4.6737]]}, {"label": "Gated DeltaNet", "status": "measured", "source": "kernel_split.py of one profiled request per length", "values": [[1024, 0.0017], [8192, 0.0134], [32768, 0.0537], [131072, 0.2151], [260096, 0.4272]]}]}, {"title": "Decode step kernel time by kind", "unit": "ms", "scale": "linear", "series": [{"label": "attention", "status": "measured", "source": "kernel_split.py of one profiled request per length", "values": [[1024, 0.1413], [8192, 0.2651], [32768, 0.5689], [131072, 2.0141], [260096, 3.7054]]}, {"label": "layer matrices", "status": "measured", "source": "kernel_split.py of one profiled request per length", "values": [[1024, 3.2344], [8192, 3.295], [32768, 3.2686], [131072, 3.2325], [260096, 3.2326]]}, {"label": "unembed", "status": "measured", "source": "kernel_split.py of one profiled request per length", "values": [[1024, 1.0617], [8192, 1.0662], [32768, 1.0628], [131072, 1.0615], [260096, 1.0615]]}, {"label": "Gated DeltaNet, norms, other", "status": "measured", "source": "kernel_split.py of one profiled request per length", "values": [[1024, 0.2769], [8192, 0.3094], [32768, 0.3162], [131072, 0.3149], [260096, 0.3151]]}]}]}, "gaps": [{"class": "Attention read above its floor", "angle": "memory", "direction": [5, 3], "evidence": "3.71 ms of kernel time for 3.20 GB of keys and values, against 3.35 ms at 955 GB/s", "size": "0.36 ms per step", "point": "decode_254k"}, {"class": "Weight matrices above their floor", "angle": "memory", "direction": [5], "evidence": "3.23 ms for 2.75 GB of layer weights, against 2.88 ms at 955 GB/s", "size": "0.35 ms per step", "point": ["decode_1k", "decode_254k"]}, {"class": "A prefill chunk in the decode step", "angle": "control", "direction": [9, 8], "evidence": "With 6 prompts of 260,096 tokens at once, each running reply waited for the prefill chunk of 1,728 tokens of the next prompt in each step: a TPOT of 166.9 ms", "size": "+159 ms per token under that load", "point": "decode_254k"}, {"class": "Prefill attention below the compute roof", "angle": "compute", "direction": [4], "point": "prefill_254k", "evidence": "13.54 s for 1,663 TFLOP of scores and weighted sums, against 9.87 s at 168.4 TFLOPS. Each step has 1,728 queries against up to 260,000 keys.", "size": "3.67 s", "blocks": ["Full-attention mixers"]}, {"class": "Prefill matrices below the compute roof", "angle": "compute", "direction": [4], "point": "prefill_254k", "evidence": "4.67 s for 714 TFLOP of layer matrices, against 4.24 s at 168.4 TFLOPS", "size": "0.43 s", "blocks": ["MLPs", "Gated DeltaNet mixers"]}, {"class": "Time outside the GPU kernels", "angle": "control", "direction": [8, 9], "point": "prefill_254k", "evidence": "TTFT 19.80 s against 19.10 s of prefill kernel time. The tokenizer, the HTTP path and the scheduler are in this part (inferred, not traced).", "size": "0.70 s"}], "levers": [{"name": "Weights in 8 bits", "direction": [3, 1], "level": "Model", "angle": "memory", "acts_on": "MLPs, mixers, unembed", "bound": "1.84x at 1K (f = 0.91), 1.35x at 254K (f = 0.52), with the weight time halved", "gain": "8.2 to about 6.1 ms per token at 254K, 4.7 to about 2.6 ms of kernel time at 1K (predicted)", "cost": "A quantized checkpoint and its kernels", "check": "A parity record of the replies, then the retrieval check", "status": "predicted", "blocks": ["MLPs", "Gated DeltaNet mixers", "Unembed"], "point": ["decode_1k", "decode_254k"]}, {"name": "A KV cache in 8 bits (--kv-cache-dtype fp8)", "direction": [3, 6], "level": "Runtime", "angle": "memory", "acts_on": "Full-attention mixers", "bound": "1.29x at most (f = 0.45, halved)", "gain": "8.2 to about 6.4 ms per token, and about twice the requests that fit (predicted)", "cost": "One flag. A scale per tensor of the keys and the values.", "check": "The retrieval check of this study and a parity record of the replies", "status": "predicted", "blocks": ["Full-attention mixers"], "point": "decode_254k"}, {"name": "Keep long prefills out of the decode steps", "direction": [9, 8], "level": "System", "angle": "control", "acts_on": "the step schedule under load", "bound": "the TPOT of one request alone, 8.2 ms, instead of 167 ms", "gain": "Under the load step: 167 to about 8 ms per token for the running replies (predicted)", "cost": "A queue in front of the server, a second server for prefill, or a limit on the requests in prefill", "check": "The load step of the sweep, with the TPOT of each request", "status": "predicted", "point": "decode_254k"}, {"name": "Larger prefill steps (--max-num-batched-tokens)", "direction": [4], "level": "Runtime", "angle": "compute", "point": "prefill_254k", "acts_on": "Full-attention mixers", "bound": "1.24x at most, with the attention at its floor of 9.87 s", "gain": "At 0.84 of the roof, as one call without steps in the attention study: attention 13.54 to about 11.75 s, TTFT 19.8 to about 18.0 s (predicted)", "cost": "One flag. Each step with a prefill chunk takes longer for the running replies.", "check": "The TTFT and the attention time of the 260,096 point", "status": "predicted", "blocks": ["Full-attention mixers"]}, {"name": "Prefix caching (on by default)", "direction": [7], "level": "Runtime", "angle": "compute", "point": "prefill_254k", "acts_on": "all blocks of the prefill", "bound": "the whole prefill when the full prompt repeats", "gain": "The TTFT falls to the time of the new tokens (predicted)", "cost": "Only for a shared prefix, such as one document with several questions", "check": "A second request with the same prefix: the cached prompt tokens in /metrics", "status": "predicted"}], "open": ["The GPU time of the 18 Gated DeltaNet layers in the prefill: 0.43 s at 254K, not divided by kernel.", "The energy per token: the board power was sampled, but not turned into joules per token.", "The peak of the KV pool is up to 6 blocks below the formula at 1K and 2K, and up to 3 blocks above it from 4K on. The cause was not traced.", "The same sweep on llama.cpp.", "The 0.70 s between the TTFT and the prefill kernel time at 254K. The cause is not traced."], "sources": ["Times: topics/context_length/doc/records/profiles/20261218_vllm_context_sweep/results.json (TTFT, TPOT and the kernel split of each length)", "Kernel split: engines/vllm/src/kernel_split.py on the reports of engines/vllm/src/context_profile.py (raw, not tracked)", "Machine numbers: topics/gemm/doc/gemm.md (the measured roofs) and topics/attention/src/cost.py", "Counts: topics/inference_basics/src/cost.py with the config of the model", "Built with: uv run python -m topics.context_length.src.system_analysis --results topics/context_length/doc/records/profiles/20261218_vllm_context_sweep/results.json --text doc/progress/context_length/analysis_text.json --out doc/progress/context_length/analysis.json"], "totals": {"time_decode_1k": 4.7142, "time_decode_254k": 8.3147, "time_prefill_254k": 19099.0451, "flops_decode_1k": 3839336448, "flops_decode_254k": 16573243392, "flops_prefill_254k": 2381892168974336, "bytes_decode_1k": 3817271296, "bytes_decode_254k": 7000748032, "bytes_prefill_254k": 821885943808, "weights": 3763638272}}</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, attrs = {}, html = "") => { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.innerHTML = html; return e; };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const PALETTE = ["#7c86ee", "#78d2f5", "#f5b476", "#c778f5", "#f0798f", "#a5f04a", "#5fd4b0", "#e8d06a", "#9aa0b4"];
+const STATUS = { measured: "measured", predicted: "predicted", plan: "plan", fitted: "fitted" };
+
+/* every number on the page goes through fmt() */
+function fmt(x, unit, dec) {
+  if (x === null || x === undefined || Number.isNaN(x)) return "–";
+  if (typeof x === "string") return esc(x);
+  if (unit === "B") { const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0, v = x; while (Math.abs(v) >= 1000 && i < 4) { v /= 1000; i++; } return v.toFixed(i && Math.abs(v) < 100 ? (Math.abs(v) < 10 ? 2 : 1) : 0) + " " + u[i]; }
+  const a = Math.abs(x); let s;
+  if (dec !== undefined) s = x.toFixed(dec);
+  else if (a >= 1e12) s = Number((x / 1e12).toPrecision(4)) + " T"; else if (a >= 1e9) s = Number((x / 1e9).toPrecision(4)) + " G";
+  else if (a >= 1e6) s = Number((x / 1e6).toPrecision(4)) + " M"; else if (a >= 1e4) s = Number((x / 1e3).toPrecision(4)) + " K"; else if (Number.isInteger(x)) s = String(x); else s = String(Number(x.toPrecision(4)));
+  return s + (unit ? (/[TGMK]$/.test(s) ? "" : " ") + unit : "");
+}
+const pct = (x, t) => t ? (100 * x / t).toFixed(1) + " %" : "–";
+const MARK = { measured: "From a profile record or a profiler report.", predicted: "From the cost model and the counts. Not measured.", plan: "A count from an artefact: a graph or a compile report. It is a plan, not a proof of what ran.", fitted: "From a fit over measurements." };
+const KINDHELP = { device: "The real target ran.", simulator: "A simulator ran. Structure and counts are valid. Time is not.", plan: "Read from the compile plan. Nothing ran." };
+const badge = st => st ? `<span class="badge s-${st}" data-tip="${esc(MARK[st] || "")}">${STATUS[st] || st}</span>` : "";
+const tipAttr = t => t ? ` data-tip="${esc(t)}"` : "";
+const tip = $("#tip");
+function showTip(ev, html) { tip.innerHTML = html; tip.style.opacity = 1; tip.style.left = Math.min(ev.clientX + 14, innerWidth - 360) + "px"; tip.style.top = ev.clientY + 14 + "px"; }
+function hideTip() { tip.style.opacity = 0; }
+/* one place for each explanation: an element with data-tip shows its text when the pointer is on it */
+let autoTip = false;
+document.addEventListener("mousemove", ev => { const t = ev.target.closest && ev.target.closest("[data-tip]");
+  if (t && t.dataset.tip) { showTip(ev, esc(t.dataset.tip)); autoTip = true; } else if (autoTip) { hideTip(); autoTip = false; } });
+function sources(list) { return list && list.length ? `<div class="src"><h2>Sources</h2><ul>${list.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>` : ""; }
+const KIND = { device: "device", simulator: "simulator", plan: "compile plan" };
+/* the header tables. `profile` says where each number comes from: {platform, instruments: [{gives, instrument, kind}]} */
+function specTables(specs, profile) {
+  const t = (specs || []).map(t => `<div class="panel"><h2>${esc(t.title)}</h2><table>${t.rows.map(r => `<tr><td>${esc(r[0])}</td><td class="mono">${esc(r[1])}</td></tr>`).join("")}</table></div>`);
+  if (profile) t.push(`<div class="panel"><h2>Profile</h2><p class="note" style="margin:-4px 0 6px">${esc(profile.platform || "")}</p><table>${(profile.instruments || []).map(i =>
+    `<tr><td>${esc(i.gives)}</td><td><span class="badge k-${esc(i.kind)}" data-tip="${esc(KINDHELP[i.kind] || "")}">${KIND[i.kind] || esc(i.kind)}</span> ${esc(i.instrument)}${i.limit ? `<div class="note">${esc(i.limit)}</div>` : ""}</td></tr>`).join("")}</table></div>`);
+  // three tables or fewer stand in one row; four stand two by two
+  return t.length ? `<div class="specs" style="--nspec:${t.length <= 3 ? t.length : 2}">${t.join("")}</div>` : "";
+}
+/* the measured headline numbers of the Result: {title, rows: [[label, value]]}, in two columns */
+function summaryTable(sm) {
+  return sm ? `<div class="panel sect"><h2>${esc(sm.title || "Measured")}</h2><div class="sumg">${sm.rows.map(r => `<div><span>${esc(r[0])}</span><span class="mono">${esc(r[1])}</span></div>`).join("")}</div></div>` : "";
+}
+/* The hardware map: the platform as one fixed figure.
+   hw = {name, chips: [{id, name, cols}], groups: [{id, name, nodes}], nodes: [{id, kind, name, note, chip, tier, col, span}], edges: [{from, to, kind, note}]}.
+   A node is a processor or a memory. Its row is its tier: 0 for a processor, 1 for a memory, or its own `tier`. With `col`, a node stands in that
+   column of its chip and is `span` columns wide. Without it, the nodes of one row share the width. A group is a box around its nodes: a subsystem,
+   or the memories that only one processor uses. A group inside another group draws inside it. An edge is memory, control or communication.
+   Returns set(sel). sel = {nodes: [ids], vals: {id: {text, level}}, path: [ids], cls, label} lights the nodes and each line between two lit nodes.
+   `vals` writes a number into a node and fills its bar to `level` (0 to 1). A path of two or more nodes moves a token along the lines between them. */
+function hwMap(host, hw) {
+  const EC = { memory: "#a5f04a", control: "#8a8fa3", communication: "#f5b476", compute: "#78d2f5" }, W = 980, NH = 42, PAD = 10, GAPC = 16, GLAB = 13;
+  const groups = (hw.groups || []).filter(g => g.nodes && g.nodes.length);
+  const within = (a, b) => a !== b && a.nodes.length < b.nodes.length && a.nodes.every(n => b.nodes.includes(n));
+  const depth = g => Math.max(0, ...groups.filter(h => within(h, g)).map(h => depth(h) + 1));   // 0 for an inner group
+  const gpad = g => 6 + 12 * depth(g), GL = groups.length ? Math.max(...groups.map(depth)) + 1 : 0;
+  const RG = groups.length ? 20 + 10 * GL : 22, TOP = groups.length ? 26 + 6 + 12 * (GL - 1) + GLAB : 24;
+  const chipIds = [...new Set([...(hw.chips || []).map(c => c.id), ...hw.nodes.map(n => n.chip || "")])].filter(c => hw.nodes.some(n => (n.chip || "") === c));
+  const tierOf = n => n.tier ?? (n.kind === "processor" ? 0 : 1), tiers = [...new Set(hw.nodes.map(tierOf))].sort((a, b) => a - b);
+  const rowsOf = c => tiers.map(t => hw.nodes.filter(n => (n.chip || "") === c && tierOf(n) === t));
+  const colsOf = c => (hw.chips || []).find(z => z.id === c)?.cols ?? Math.max(1, ...hw.nodes.filter(n => (n.chip || "") === c && n.col !== undefined).map(n => n.col + (n.span || 1)), ...rowsOf(c).map(r => r.length));
+  const wt = chipIds.map(colsOf), sum = wt.reduce((a, b) => a + b, 0), MARGIN = groups.length ? 44 : 12;
+  const H = TOP + tiers.length * NH + (tiers.length - 1) * RG + PAD + (groups.length ? 6 + 12 * (GL - 1) : 0), pos = {};
+  let x = 0, s = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  chipIds.forEach((c, k) => { const cw = (W - GAPC * (chipIds.length - 1)) * wt[k] / sum, chip = (hw.chips || []).find(z => z.id === c) || {}, colw = (cw - 2 * PAD) / wt[k];
+    s += `<rect x="${x + 1}" y="1" width="${cw - 2}" height="${H - 2}" rx="12" fill="rgba(255,255,255,.02)" stroke="rgba(124,134,238,.28)"/><text x="${x + 12}" y="17" style="font-size:11px">${esc(chip.name || "")}</text>`;
+    rowsOf(c).forEach((r, t) => r.forEach((n, j) => { const y = TOP + tiers.indexOf(tierOf(n)) * (NH + RG) + NH / 2;
+      pos[n.id] = n.col !== undefined ? { x: x + PAD + colw * (n.col + (n.span || 1) / 2), y, w: colw * (n.span || 1) - MARGIN }
+        : { x: x + PAD + (cw - 2 * PAD) * (j + 0.5) / r.length, y, w: Math.min(210, (cw - 2 * PAD) / r.length - MARGIN) }; }));
+    x += cw + GAPC; });
+  // a group is the box around its nodes; an outer group leaves room for the label of an inner one
+  [...groups].sort((a, b) => depth(b) - depth(a)).forEach(g => { const ps = g.nodes.map(id => pos[id]).filter(Boolean); if (!ps.length) return; const d = gpad(g);
+    const x0 = Math.min(...ps.map(p => p.x - p.w / 2)) - d, x1 = Math.max(...ps.map(p => p.x + p.w / 2)) + d, y0 = Math.min(...ps.map(p => p.y - NH / 2)) - d - GLAB, y1 = Math.max(...ps.map(p => p.y + NH / 2)) + d;
+    s += `<g class="hwg"><rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="10"/><text x="${x0 + 8}" y="${y0 + 10}">${esc(g.name || "")}</text></g>`; });
+  // a line that would pass behind a third box goes around it: below the row for two boxes of one row, at the side of the box in other cases
+  const route = {}, hits = (p, q) => Math.abs(q.x - p.x) < p.w / 2 + 4 && Math.abs(q.y - p.y) < NH / 2 + 2;
+  hw.edges.forEach((e, i) => { const a = pos[e.from], b = pos[e.to]; if (!a || !b) return;
+    const at = k => ({ x: a.x + (b.x - a.x) * k / 16, y: a.y + (b.y - a.y) * k / 16 }), d = b.x > a.x ? 1 : -1, yb = a.y + NH / 2 + 9;
+    const blk = hw.nodes.map(n => n.id === e.from || n.id === e.to ? null : pos[n.id]).find(p => p && [...Array(15)].some((_, k) => hits(p, at(k + 1))));
+    const via = !blk ? [] : Math.abs(a.y - b.y) < 1 ? [{ x: a.x + d * (a.w / 2 - 14), y: yb }, { x: b.x - d * (b.w / 2 - 14), y: yb }]
+      : [{ x: blk.x + (a.x + (b.x - a.x) * (blk.y - a.y) / (b.y - a.y) < blk.x ? -1 : 1) * (blk.w / 2 + 20), y: blk.y }];
+    route[i] = [a, ...via, b];
+    s += `<path class="hwe" data-e="${i}" d="M${route[i].map(p => p.x + " " + p.y).join(" L")}" fill="none" stroke="${EC[e.kind] || "#7c86ee"}"${e.kind === "control" ? ` stroke-dasharray="6 5"` : ""}${tipAttr(e.note)}/>`; });
+  hw.nodes.forEach(n => { const p = pos[n.id];
+    s += `<g class="hwn k-${esc(n.kind)}" data-n="${esc(n.id)}"${tipAttr(n.note)}><rect x="${p.x - p.w / 2}" y="${p.y - NH / 2}" width="${p.w}" height="${NH}" rx="9"/>
+      <text class="lbl" x="${p.x}" y="${p.y - 4}" text-anchor="middle" style="font-weight:600">${esc(n.name)}</text><text class="hwnote" x="${p.x}" y="${p.y + 11}" text-anchor="middle" style="font-size:10.5px" data-note="${esc(n.note || "")}">${esc(n.note || "")}</text>
+      <rect class="hwbar" x="${p.x - p.w / 2 + 6}" y="${p.y + NH / 2 - 5}" width="0" height="3" rx="1.5"/></g>`; });
+  const kinds = new Set(hw.edges.map(e => e.kind));
+  host.innerHTML = `<div class="row" style="justify-content:space-between"><h2>Hardware${hw.name ? ": " + esc(hw.name) : ""}</h2><span class="note hwsay"></span></div>${s}<circle class="hwtok" r="6" opacity="0"/></svg>
+    <p class="note" style="margin:6px 0 0">Box: a processor (blue) or a memory (green).${kinds.has("memory") ? " Green line: bytes move inside the chip." : ""}${kinds.has("control") ? " Dashed line: a handoff between processors." : ""}${kinds.has("communication") ? " Orange line: a link between chips." : ""}</p>`;
+  if (getComputedStyle(host).position === "sticky") document.documentElement.style.setProperty("--hwh", host.offsetHeight + 16 + "px");
+  const svg = $("svg", host), tok = $(".hwtok", host), say = $(".hwsay", host); let anim = null;
+  const nameOf = Object.fromEntries(hw.nodes.map(n => [n.id, n.name]));
+  return sel => {
+    const on = new Set((sel && sel.nodes) || []), vals = (sel && sel.vals) || {}, path = sel && sel.path && sel.path.length > 1 ? sel.path : null;
+    svg.querySelectorAll(".hwn").forEach(g => { const id = g.dataset.n, hit = on.has(id), v = vals[id], p = pos[id], note = $(".hwnote", g);
+      g.classList.toggle("on", hit); g.classList.toggle("dim", !!sel && !hit); g.classList.toggle("pulse", hit && !path && sel.cls === "compute");
+      note.textContent = v ? v.text : note.dataset.note; note.classList.toggle("hwval", !!v);
+      $(".hwbar", g).setAttribute("width", v && v.level > 0 ? Math.max(2, (p.w - 12) * Math.min(1, v.level)) : 0); });
+    svg.querySelectorAll(".hwe").forEach(l => { const e = hw.edges[+l.dataset.e]; l.classList.toggle("on", on.has(e.from) && on.has(e.to)); });
+    if (anim) anim.cancel(); tok.setAttribute("opacity", 0);
+    say.textContent = ((sel && sel.label) || "") + (path ? " · " + path.map(id => nameOf[id] || id).join(" → ") : "");
+    // a token moves only on the lines that the map has: each pair of the path must be one line
+    if (!path) return;
+    const legs = path.slice(1).map((to, k) => { const from = path[k], ei = hw.edges.findIndex(e => (e.from === from && e.to === to) || (e.from === to && e.to === from));
+      return ei < 0 || !route[ei] ? null : hw.edges[ei].from === from ? route[ei] : [...route[ei]].reverse(); });
+    if (legs.some(l => !l)) return;
+    const pts = legs.flatMap((l, k) => k ? l.slice(1) : l);
+    tok.setAttribute("opacity", 1); tok.style.fill = tok.style.color = EC[sel.cls] || "#a5f04a";
+    anim = tok.animate(pts.map(p => ({ cx: p.x + "px", cy: p.y + "px" })), { duration: 700 * legs.length, iterations: Infinity, easing: "ease-in-out" });
+  };
+}
+/* A graph of boxes, top to bottom. items = [{id, html, tip, color, frac, cls, group, glabel, out}], in execution order.
+   edges = [{from, to}] by id. Without edges, the items are a chain. An edge that passes one or more rows runs at the right side. */
+function dag(host, items, edges, o) {
+  const H = o.h, GAP = o.gap || 22, GH = 24, LW = 12, W = Math.max(host.clientWidth, 260);
+  const idx = Object.fromEntries(items.map((x, i) => [x.id, i]));
+  const E = (edges || items.slice(1).map((x, i) => ({ from: items[i].id, to: x.id }))).map(e => ({ a: idx[e.from], b: idx[e.to] })).filter(e => e.a !== undefined && e.b !== undefined && e.a < e.b);
+  const rank = []; let top = -1;
+  items.forEach((x, i) => { const ins = E.filter(e => e.b === i); rank[i] = ins.length ? Math.max(...ins.map(e => rank[e.a] + 1)) : top + 1; top = Math.max(top, rank[i]); });
+  const skips = E.filter(e => rank[e.b] - rank[e.a] > 1).sort((p, q) => rank[p.a] - rank[q.a] || rank[q.b] - rank[p.b]), laneEnd = [];
+  skips.forEach(e => { let l = laneEnd.findIndex(end => end < rank[e.a]); if (l < 0) l = laneEnd.length; laneEnd[l] = rank[e.b]; e.lane = l; });
+  const MW = W - (skips.length ? laneEnd.length * LW + 10 : 0), busy = i => skips.filter(e => e.a === i || e.b === i).length;
+  const rows = []; items.forEach((x, i) => (rows[rank[i]] = rows[rank[i]] || []).push(i));
+  const pos = [], labs = []; let y = 0, g = null;
+  rows.forEach(r => {
+    r.sort((p, q) => busy(p) - busy(q) || p - q);
+    const x0 = items[r[0]]; if (o.groups && x0.group !== g) { g = x0.group; if (g) { labs.push({ y, html: x0.glabel || esc(g) }); y += GH; } }
+    const w = (MW - 8 * (r.length - 1)) / r.length; r.forEach((i, j) => pos[i] = { x: j * (w + 8), y, w });
+    y += H + GAP;
+  });
+  const total = y - GAP + 2, col = "rgba(124,134,238,.75)", scol = "rgba(199,120,245,.8)";
+  let s = `<svg width="${W}" height="${total}"><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="${col}"/></marker>
+    <marker id="ahs" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="${scol}"/></marker></defs>`;
+  E.forEach(e => { const a = pos[e.a], b = pos[e.b];
+    if (e.lane === undefined) { const x1 = a.x + a.w / 2, x2 = b.x + b.w / 2, y1 = a.y + H, y2 = b.y - 1, ym = (y1 + y2) / 2;
+      s += `<path d="M${x1} ${y1} C${x1} ${ym + 6} ${x2} ${ym - 2} ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="1.6" marker-end="url(#ah)"/>`; }
+    else { const lx = MW + 8 + e.lane * LW, y1 = a.y + H / 2 + 6, y2 = b.y + H / 2 - 6, x1 = a.x + a.w, x2 = b.x + b.w + 1;
+      s += `<path d="M${x1} ${y1} H${lx - 6} Q${lx} ${y1} ${lx} ${y1 + 6} V${y2 - 6} Q${lx} ${y2} ${lx - 6} ${y2} H${x2}" fill="none" stroke="${scol}" stroke-width="1.5" marker-end="url(#ahs)"/>`; } });
+  // the shape of the tensor that leaves a box, next to its first arrow, on the side away from the curve
+  items.forEach((x, i) => { const e = E.find(e => e.a === i && e.lane === undefined); if (!x.out || !e || /pseudo/.test(x.cls || "")) return;
+    const cx = pos[i].x + pos[i].w / 2, tx = pos[e.b].x + pos[e.b].w / 2, side = tx > cx + 1 ? -1 : tx < cx - 1 ? 1 : 0;
+    s += `<text x="${side < 0 ? pos[i].x + 10 : side > 0 ? pos[i].x + pos[i].w - 10 : cx + 8}" y="${pos[i].y + H + GAP / 2 + 3}" text-anchor="${side > 0 ? "end" : "start"}" style="font-size:11px;fill:#8a8fa3">${esc(x.out)}</text>`; });
+  host.classList.add("dag"); host.style.height = total + "px"; host.innerHTML = s + `</svg>` + labs.map(l => `<div class="glab" style="top:${l.y + 4}px;width:${MW}px">${l.html}</div>`).join("");
+  items.forEach((x, i) => { const p = pos[i], d = el("div", { class: "gn " + (x.cls || ""), "data-i": i, style: `left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${H}px` }, x.html + (x.frac !== undefined ? `<i class="fill" style="background:${x.color || "var(--cyan)"}"></i>` : ""));
+    if (x.tip) { d.onmousemove = ev => showTip(ev, x.tip); d.onmouseleave = hideTip; }
+    if (o.onPick && !/pseudo/.test(x.cls || "")) d.onclick = () => o.onPick(i);
+    host.appendChild(d); if (x.frac !== undefined) requestAnimationFrame(() => d.lastChild.style.width = 100 * x.frac + "%"); });
+  return skips.length;
+}
+/* the nine directions of the generalized roofline (teach-ai-system reference §4) */
+const DIRS = { 1: "raise the compute roof", 2: "raise the bandwidth roof", 3: "fewer bytes", 4: "fill the unit", 5: "use the bandwidth",
+  6: "fit in memory", 7: "fewer operations", 8: "less overhead", 9: "overlap" };
+/* the colours of the figure of the generalized roofline: compute roof blue, bandwidth roof teal, fewer bytes orange,
+   the vertical moves purple, fit pink, fewer operations red */
+const DCOL = { 1: "#5b8def", 2: "#2bb39a", 3: "#f5a524", 4: "#a78bfa", 5: "#a78bfa", 6: "#ec6fa8", 7: "#ef6461", 8: "#a78bfa", 9: "#a78bfa" };
+const DMOVE = { 1: "The flat roof rises.", 2: "The sloped roof rises.", 3: "The dot moves right, and up while it is below the ridge.",
+  4: "The dot moves up toward its roof.", 5: "The dot moves up toward its roof.", 6: "No move. It makes ③, ④ or ⑨ possible: the data stays near the unit.",
+  7: "The dot moves left when the bytes stay. Judge it by the time, not by the dot.", 8: "The dot moves up: the same work in less time.",
+  9: "The dot moves up: the work overlaps." };
+/* text with ① to ⑨ in it: each numeral becomes a coloured disc, large enough to read */
+const dirText = t => esc(t).replace(/[\u2460-\u2468]/g, ch => { const n = ch.charCodeAt(0) - 0x245f; return `<span class="dn" style="--dc:${DCOL[n]}" title="direction ${n}: ${DIRS[n]}">${n}</span>`; });
+const dirList = d => d === undefined || d === null ? [] : [].concat(d).filter(x => DIRS[x]);
+function dirTags(d) {
+  return dirList(d).map(x => `<span class="dir" style="--dc:${DCOL[x]}" title="direction ${x}: ${DIRS[x]}. ${DMOVE[x].replace(/[\u2460-\u2468]/g, ch => ch.charCodeAt(0) - 0x245f)}"><b>${x}</b>${DIRS[x]}</span>`).join("");
+}
+
+/* the roofline of one dot, with the move of each direction drawn on it. Direction only, not to scale: the gain is in the row.
+   rf = {peak, bandwidth, ops_unit} or null for a sketch with no numbers. pt = {ops, bytes, time_s}. */
+function dirRoof(host, rf, pt, dirs) {
+  const sketch = !rf || !pt || !(pt.ops > 0 && pt.bytes > 0);
+  if (sketch) { rf = { peak: 1e3, bandwidth: 10, ops_unit: "ops" }; pt = { ops: 4e3, bytes: 1e3, time_s: 4e3 / 14 }; }
+  const W = 600, H = 390, m = { l: sketch ? 30 : 62, r: 18, t: 20, b: 40 }, K = 10 ** 0.33;
+  const P = rf.peak, B = rf.bandwidth, ridge = P / B, I = pt.ops / pt.bytes, att = Math.min(P, B * I);
+  const meas = pt.time_s ? pt.ops / pt.time_s : null, y = meas || att;
+  const x0 = Math.min(Math.log10(I), Math.log10(ridge)) - 1.1, x1 = Math.max(Math.log10(I), Math.log10(ridge)) + 1.1;
+  const y1 = Math.log10(P) + 0.65, y0 = Math.min(Math.log10(y) - 0.75, Math.log10(P) - 2.2);
+  const X = v => m.l + (Math.log10(v) - x0) / (x1 - x0) * (W - m.l - m.r), Y = v => H - m.b - (Math.log10(v) - y0) / (y1 - y0) * (H - m.t - m.b);
+  const roofLine = (p, b) => { const xs = Math.max(10 ** x0, 10 ** y0 / b); return `${X(xs)},${Y(b * xs)} ${X(p / b)},${Y(p)} ${X(10 ** x1)},${Y(p)}`; };
+  const used = [...new Set(dirs)].filter(x => DIRS[x]);
+  let s = `<svg class="dsvg" viewBox="0 0 ${W} ${H}" width="100%"><defs>${[...new Set(used.map(d => DCOL[d]))].map(c => `<marker id="ah${c.slice(1)}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join("")}</defs>`;
+  s += `<rect x="${m.l}" y="${m.t}" width="${X(ridge) - m.l}" height="${H - m.t - m.b}" fill="rgba(240,121,143,.05)"/><rect x="${X(ridge)}" y="${m.t}" width="${W - m.r - X(ridge)}" height="${H - m.t - m.b}" fill="rgba(165,240,74,.04)"/>`;
+  if (!sketch) {
+    for (let e = Math.ceil(x0); e <= x1; e++) s += `<line x1="${X(10 ** e)}" x2="${X(10 ** e)}" y1="${m.t}" y2="${H - m.b}" stroke="rgba(124,134,238,.12)"/><text x="${X(10 ** e)}" y="${H - m.b + 15}" text-anchor="middle">${fmt(10 ** e)}</text>`;
+    for (let e = Math.ceil(y0); e <= y1; e++) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(10 ** e)}" y2="${Y(10 ** e)}" stroke="rgba(124,134,238,.12)"/><text x="${m.l - 6}" y="${Y(10 ** e) + 4}" text-anchor="end">${fmt(10 ** e)}</text>`;
+  }
+  s += `<polyline points="${roofLine(P, B)}" fill="none" stroke="#e8eaf2" stroke-width="2.5"/>`;
+  s += `<line x1="${X(ridge)}" x2="${X(ridge)}" y1="${Y(P)}" y2="${H - m.b}" stroke="#7c86ee" stroke-dasharray="4 5"/><text x="${X(ridge) + 6}" y="${H - m.b - 8}">ridge</text>`;
+  s += `<text x="${(W + m.l) / 2}" y="${H - 6}" text-anchor="middle">intensity, ${esc(rf.ops_unit)} per byte (log)</text>`;
+  s += `<text transform="rotate(-90 12 ${H / 2})" x="12" y="${H / 2}" text-anchor="middle">${esc(rf.ops_unit)} per second (log)</text>`;
+  /* the dot: dashed at its roof, solid at its measured rate */
+  s += `<circle cx="${X(I)}" cy="${Y(att)}" r="9" fill="rgba(240,121,143,.18)" stroke="#f0798f" stroke-width="2" stroke-dasharray="4 3"/>`;
+  if (meas) s += `<line x1="${X(I)}" x2="${X(I)}" y1="${Y(att)}" y2="${Y(meas)}" stroke="#f0798f" stroke-opacity=".5"/><circle cx="${X(I)}" cy="${Y(meas)}" r="7" fill="#f0798f"/>`;
+  /* a label: the discs of its directions, then its text (to the left of the discs when anchor is "end") */
+  const lab = (x, yy, d, txt, anchor = "start") => { const ds = [].concat(d), w = 20 * ds.length, sgn = anchor === "end" ? -1 : 1;
+    const discs = ds.map((n, i) => { const cx = x + sgn * (9 + 20 * i); return `<circle cx="${cx}" cy="${yy - 4}" r="9" fill="${DCOL[n]}"/><text x="${cx}" y="${yy}" text-anchor="middle" style="fill:#0e1120;font:800 11.5px Inter,system-ui,sans-serif">${n}</text>`; }).join("");
+    return discs + `<text class="dl" x="${x + sgn * (w + 4)}" y="${yy}" text-anchor="${anchor}" style="fill:${DCOL[ds[0]]}">${txt}</text>`; };
+  const arrow = (xa, ya, xb, yb, c, delay, dash = "") => `<g class="pop" style="animation-delay:${delay}s"><line class="${dash ? "" : "draw"}" style="animation-delay:${delay}s" x1="${xa}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="${c}" stroke-width="2.6" ${dash ? `stroke-dasharray="${dash}"` : ""} marker-end="url(#ah${c.slice(1)})"/></g>`;
+  let k = 0;
+  const vert = used.filter(d => [4, 5, 8, 9].includes(d));
+  used.forEach(d => {
+    const dl = 0.15 + 0.45 * k++, c = DCOL[d];
+    if (d === 1) {
+      s += `<g class="pop" style="animation-delay:${dl}s"><polyline points="${roofLine(P * K, B)}" fill="none" stroke="${c}" stroke-width="2.2" stroke-dasharray="7 5"/></g>`;
+      const xa = X(10 ** x1) - 40; s += arrow(xa, Y(P) - 3, xa, Y(P * K) + 6, c, dl) + `<g class="pop" style="animation-delay:${dl}s">${lab(xa - 8, Y(P * K) - 8, d, "the flat roof rises", "end")}</g>`;
+    } else if (d === 2) {
+      s += `<g class="pop" style="animation-delay:${dl}s"><polyline points="${roofLine(P, B * K)}" fill="none" stroke="${c}" stroke-width="2.2" stroke-dasharray="7 5"/></g>`;
+      const xi = Math.max(10 ** (x0 + 0.35), 10 ** y0 / B * 1.6), yi = B * xi; s += arrow(X(xi), Y(yi) - 3, X(xi), Y(yi * K) + 6, c, dl) + `<g class="pop" style="animation-delay:${dl}s">${lab(X(xi) + 8, Y(yi * K) - 6, d, "the sloped roof rises")}</g>`;
+    } else if (d === 3) {
+      const I2 = I * K * K, a2 = Math.min(P, B * I2), y2 = meas ? meas * a2 / att : a2;
+      s += arrow(X(I) + 9, Y(y), X(I2), Y(y2), c, dl) + `<g class="pop" style="animation-delay:${dl + .5}s"><circle cx="${X(I2)}" cy="${Y(y2)}" r="7" fill="none" stroke="${c}" stroke-width="2"/>${lab(X(I2) + 10, Y(y2) + 18, d, "fewer bytes")}</g>`;
+    } else if (d === 7) {
+      const I3 = I / (K * K), xs = X(I) - 10, xe = X(I3);
+      s += arrow(xs, Y(y), xe, Y(y), c, dl) + arrow(xs, Y(y) - 4, xe, Y(y * K), c, dl + .1, "3 4") + arrow(xs, Y(y) + 4, xe, Y(y / K), c, dl + .2, "3 4");
+      s += `<g class="pop" style="animation-delay:${dl}s">${lab(xe - 6, Y(y / K) + 18, d, "fewer operations: judge by the time", "start")}</g>`;
+    } else if (d === 6) {
+      s += `<g class="pop" style="animation-delay:${dl}s"><circle class="ring" cx="${X(I)}" cy="${Y(y)}" r="11" fill="none" stroke="${c}" stroke-width="2.5"/>${lab(X(I) + 14, Y(y) + 34, d, "fits: no move")}${lab(X(I) + 14, Y(y) + 56, [3, 4, 9], "become possible")}</g>`;
+    } else if (d === vert[0]) {
+      /* beside the dot, from the measured rate to the roof; at least 40 px so the arrow reads */
+      const c2 = DCOL[d], xa = X(I) + 22, yb = meas ? Y(meas) : Y(att) + 46, ye = Math.min(Y(att) + 4, yb - 40), names = vert.map(x => DIRS[x]).join(", ");
+      s += arrow(xa, yb, xa, ye, c2, dl) + `<g class="pop" style="animation-delay:${dl}s">${lab(xa + 10, (yb + ye) / 2 + 4, vert, `${names}: up to the roof`)}</g>`;
+    }
+  });
+  s += `</svg>`;
+  host.innerHTML = s + `<div class="row legend"><span>Dashed circle: the roof at the intensity of the dot. Solid dot: the measured rate. Arrows give the direction only, not the size: the gain is in the row.${sketch ? " No machine numbers here, so the axes are a sketch." : ""}</span></div>`;
+}
+
+/* the card next to the direction roofline: a lever, or a gap with the directions that close it */
+/* the links of a gap or a lever to its detailed analysis: links = [{label, tip, go}] */
+const goLinks = links => (links || []).length ? `<div class="golinks">${links.map((l, j) => `<button class="golk" data-j="${j}" title="${esc(l.tip || "")}">${esc(l.label)} →</button>`).join("")}</div>` : "";
+const exText = ex => typeof ex === "string" ? ex : (ex && ex.text) || "";
+const exLine = (it, hint = true) => it && it.example ? `<div class="ex1"><b>Example.</b> ${dirText(exText(it.example))}${hint && typeof it.example === "object" ? ` <span class="xph">▶ select the row to play it</span>` : ""}</div>` : "";
+
+/* The dynamic example of a gap or a lever: its cases (today, with the lever) play step by step, side by side, on the same lanes.
+   ex = {text, eq: [line], unit, lanes: [{id, name, hw}], cases: [{name, note, steps: [{name, from, to, cls, op, cost, t, what}]}]}.
+   A step with `to` is a move between two lanes, without `to` a box in one lane; with no lanes, each step is a bar of its cost.
+   t = {name, at, values, mark}: the small tensor after the step, shown until a later step has its own. cost adds to the bar of the case.
+   HW lights the route of each step on the hardware map. */
+const XCOL = { memory: "#a5f04a", compute: "#78d2f5", control: "#8a8fa3", communication: "#f5b476" };
+let xpTimer = null;
+function exPlay(host, ex, HW) {
+  clearInterval(xpTimer);
+  const L = ex.lanes || [], C = ex.cases || [], n = Math.max(1, ...C.map(c => c.steps.length)), unit = ex.unit || "";
+  const tot = c => c.steps.reduce((a, x) => a + (x.cost || 0), 0), tmax = Math.max(...C.map(tot), 1e-12), hasCost = ex.total !== false && C.some(c => tot(c) > 0);
+  const num = x => fmt(x, unit, Math.abs(x) >= 100 || Number.isInteger(x) ? 0 : Math.abs(x) >= 10 ? 1 : 2);
+  let i = 0;
+  host.innerHTML = `<div class="xp"><div class="row xphead"><div class="xptext">${dirText(ex.text || "")}</div><button class="small" data-a="play">▶ Play</button></div>
+    ${(ex.eq || []).length ? `<div class="xpeq">${ex.eq.map(e => `<div>${esc(e)}</div>`).join("")}</div>` : ""}
+    <div class="xpcases" style="grid-template-columns:repeat(${C.length}, minmax(0, 660px))">${C.map((c, k) => `<div class="xpcase" data-k="${k}"></div>`).join("")}</div></div>`;
+  const kindOf = x => x.cls || (x.to && x.to !== x.from ? "memory" : "compute");
+  function lanesSvg(c, cur) {
+    const W = 560, lw = L.length ? 196 : 250, rowH = 32, top = L.length ? 30 : 6, H = top + c.steps.length * rowH + 6, cw = (W - lw) / Math.max(L.length, 1);
+    const lx = j => lw + (j + 0.5) * cw, li = id => L.findIndex(l => l.id === id), cmax = Math.max(...c.steps.map(x => x.cost || 0), 1e-12);
+    let g = `<svg class="xpsvg" viewBox="0 0 ${W} ${H}">`;
+    L.forEach((l, j) => { g += `<rect x="${lx(j) - cw / 2 + 4}" y="2" width="${cw - 8}" height="${H - 4}" rx="8" fill="rgba(255,255,255,.03)" stroke="rgba(124,134,238,.22)"/><text class="xplane" x="${lx(j)}" y="20" text-anchor="middle">${esc(l.name)}</text>`; });
+    c.steps.forEach((x, r) => {
+      const y = top + r * rowH + rowH / 2, on = r === cur, op = r <= cur ? 1 : 0.28, col = !L.length && !x.cls ? PALETTE[r % PALETTE.length] : XCOL[kindOf(x)] || "#7c86ee", a = li(x.from), b = x.to !== undefined ? li(x.to) : -1;
+      g += `<g class="xpst" data-r="${r}" opacity="${op}">${on ? `<rect x="1" y="${y - rowH / 2 + 2}" width="${W - 2}" height="${rowH - 4}" rx="6" fill="rgba(199,120,245,.16)"/>` : ""}`;
+      g += `<text class="${on ? "xpon" : ""}" x="6" y="${y + 4}">${r + 1}. ${esc(x.name)}${x.cost ? ` · ${num(x.cost)}` : ""}</text>`;
+      if (!L.length) g += `<rect x="${lw}" y="${y - 7}" width="${Math.max(2, (W - lw - 8) * (x.cost || 0) / Math.max(tmax, cmax))}" height="14" rx="3" fill="${col}" opacity=".8"/>`;
+      else if (b >= 0 && b !== a) { const x1 = lx(a), x2 = lx(b), d = x2 > x1 ? 1 : -1;
+        g += `<line x1="${x1 + d * 6}" y1="${y}" x2="${x2 - d * 10}" y2="${y}" stroke="${col}" stroke-width="3"${on ? ` class="draw"` : ""}/><path d="M ${x2 - d * 10},${y - 6} L ${x2},${y} L ${x2 - d * 10},${y + 6} z" fill="${col}"/><circle cx="${x1}" cy="${y}" r="4.5" fill="none" stroke="${col}" stroke-width="2"/>`; }
+      else if (a >= 0) { const w = Math.min(cw - 14, Math.max(26, 7 * (x.op || "").length + 14));
+        g += `<rect x="${lx(a) - w / 2}" y="${y - 11}" width="${w}" height="22" rx="6" fill="${col}22" stroke="${col}" stroke-width="1.6"/>${x.op ? `<text x="${lx(a)}" y="${y + 4}" text-anchor="middle" style="fill:${col}">${esc(x.op)}</text>` : ""}`; }
+      g += `</g>`;
+    });
+    return g + `</svg>`;
+  }
+  const cells = t => `<div class="exrow out"><span class="exn">${esc(t.name)}<small>${esc(t.at || "")}</small></span>${t.values.map((v, j) =>
+    `<span class="cell${(t.mark || []).includes(j) ? " mk" : ""}" style="animation-delay:${0.08 * j}s">${esc(typeof v === "number" ? fmt(v) : v)}</span>`).join("")}</div>`;
+  function draw(lit) {
+    C.forEach((c, k) => {
+      const cur = Math.min(i, c.steps.length - 1), x = c.steps[cur], tl = c.steps.slice(0, cur + 1).reverse().find(y => y.t), so = c.steps.slice(0, cur + 1).reduce((a, y) => a + (y.cost || 0), 0);
+      const el = host.querySelector(`.xpcase[data-k="${k}"]`);
+      el.innerHTML = `<div class="xpname">${esc(c.name)}</div>${c.note ? `<div class="note">${dirText(c.note)}</div>` : ""}${lanesSvg(c, cur)}
+        <div class="xpdet">${tl ? [].concat(tl.t).map(cells).join("") : ""}${x.what ? `<p>${dirText(x.what)}</p>` : ""}</div>
+        ${hasCost ? `<div class="xpbar"><div class="tr"><span style="width:${100 * so / tmax}%"></span></div><span>${num(so)}${i >= c.steps.length - 1 ? (k && ex.total !== false && tot(C[0]) !== tot(c) ? ` · ${num(Math.abs(tot(C[0]) - tot(c)))} ${tot(c) < tot(C[0]) ? "less" : "more"} than ${esc(C[0].name.split(":")[0])}` : "") : ` of ${num(tot(c))}`}</span></div>` : ""}`;
+      el.querySelectorAll("g.xpst").forEach(gr => gr.onclick = () => { clearInterval(xpTimer); i = +gr.dataset.r; draw(k); });
+    });
+    /* the map lights the route of the step of one case: the case the reader clicked, else the first case that still moves */
+    const k = lit !== undefined ? lit : Math.max(0, C.findIndex(c => i < c.steps.length)), c = C[k];
+    if (HW && c && L.length) { const x = c.steps[Math.min(i, c.steps.length - 1)], hw = id => (L.find(l => l.id === id) || {}).hw;
+      const route = [x.from, x.to].filter(id => id !== undefined && hw(id)).map(hw), mv = route.length > 1 && route[0] !== route[1];
+      HW({ nodes: [...new Set(route)], path: mv ? route : null, cls: kindOf(x), label: `${c.name}: ${x.name}` }); }
+  }
+  function play() { clearInterval(xpTimer); i = 0; draw(); xpTimer = setInterval(() => { if (i >= n - 1 || !host.isConnected) return clearInterval(xpTimer); i++; draw(); }, 1100); }
+  host.querySelector('[data-a="play"]').onclick = play;
+  play();
+}
+/* open the example of a row below it, and close the other one */
+function openEx(root, tr, it, HW) {
+  root.querySelectorAll("tr.xprow").forEach(x => x.remove()); clearInterval(xpTimer);
+  if (!it || !it.example || typeof it.example !== "object") return;
+  const row = document.createElement("tr"); row.className = "xprow";
+  row.innerHTML = `<td colspan="${tr.children.length}"><div></div></td>`; tr.after(row); exPlay(row.querySelector("div"), it.example, HW);
+}
+function wireGo(root, items, linksOf) {
+  root.querySelectorAll("tr.pick .golk").forEach(b => { const it = items(b.closest("tr"));
+    b.onclick = ev => { ev.stopPropagation(); linksOf(it)[+b.dataset.j].go(); }; });
+}
+function dirCard(item, isGap, links) {
+  if (!item) return `<p class="note">Select a lever or a gap.</p>`;
+  const ds = dirList(item.direction);
+  return `<div class="dircard"><div class="note">${isGap ? "gap class" : "lever"}</div><h3>${esc(isGap ? item.class : item.name)}</h3>
+    ${ds.length ? `<div class="mv">${ds.map(d => `${dirTags(d)}<span class="t">${dirText(DMOVE[d])}</span>`).join("")}</div>` : `<p class="note">No direction: this row is not a cost term.</p>`}
+    <dl>${isGap ? `<dt>Angle</dt><dd>${esc(item.angle || "none")}</dd><dt>Size</dt><dd>${esc(item.size || "")}</dd><dt>Evidence</dt><dd>${esc(item.evidence || "")}</dd>`
+      : `<dt>Level</dt><dd>${esc(item.level || "")}</dd><dt>Angle</dt><dd>${esc(item.angle || "")}</dd><dt>Acts on</dt><dd>${esc(item.acts_on || "")}</dd><dt>Largest gain</dt><dd>${esc(item.bound || "")}</dd><dt>Predicted gain</dt><dd>${esc(item.gain || "")}</dd><dt>Check</dt><dd>${esc(item.check || "")}</dd>`}
+      ${(links || []).length ? `<dt>Open</dt><dd>${goLinks(links)}</dd>` : ""}</dl>${exLine(item, false)}</div>`;
+}
+
+/* the direction panel: the roofline with the moves and the card. pick(item, isGap) redraws it. */
+function dirPanel(host, rf, ptOf, linksOf = () => []) {
+  host.innerHTML = `<div class="dirwrap"><div id="dr"></div><div id="dc"></div></div>`;
+  return (item, isGap) => { dirRoof($("#dr", host), rf, item ? ptOf(item) : null, item ? dirList(item.direction) : []);
+    const links = item ? linksOf(item) : [], dc = $("#dc", host); dc.innerHTML = dirCard(item, isGap, links);
+    dc.querySelectorAll(".golk").forEach(b => b.onclick = () => links[+b.dataset.j].go()); };
+}
+/* rows of a lever or gap table pick the item; the pointer previews it */
+function wirePicks(root, sel, items, isGap, show, state, HW) {
+  root.querySelectorAll(sel).forEach(tr => {
+    const it = items[+tr.dataset.i];
+    tr.onclick = () => { const again = state.item === it && tr.nextElementSibling && tr.nextElementSibling.classList.contains("xprow");
+      state.item = it; state.gap = isGap; root.querySelectorAll("tr.pick").forEach(x => x.classList.toggle("on", x === tr)); show(it, isGap);
+      if (again) { tr.nextElementSibling.remove(); clearInterval(xpTimer); } else openEx(root, tr, it, HW); };
+    tr.onmouseenter = () => show(it, isGap); tr.onmouseleave = () => show(state.item, state.gap);
+  });
+}
+function leverTable(levers, linksOf = () => []) {
+  if (!levers || !levers.length) return `<p class="note">No lever is in the analysis.</p>`;
+  const hasDir = levers.some(l => l.direction !== undefined);
+  return `<table><tr><th>#</th><th>Lever</th>${hasDir ? "<th>Direction</th>" : ""}<th>Level</th><th>Acts on</th><th class="n">Largest gain (Amdahl)</th><th>Predicted gain</th><th>Cost</th><th>Check</th></tr>` +
+    levers.map((l, i) => `<tr class="pick lev" data-i="${i}"><td class="n">${i + 1}</td><td><b>${esc(l.name)}</b>${l.status ? `<div class="note">${esc(l.status)}</div>` : ""}${goLinks(linksOf(l))}</td>${hasDir ? `<td>${dirTags(l.direction)}</td>` : ""}<td>${esc(l.level)}</td><td>${l.angle ? `<span class="cls c-${esc(l.angle)}">${esc(l.angle)}</span> ` : ""}${dirText(l.acts_on)}${exLine(l)}</td>
+    <td class="n">${dirText(l.bound)}</td><td>${dirText(l.gain)}</td><td>${dirText(l.cost)}</td><td>${dirText(l.check)}</td></tr>`).join("") + `</table>`;
+}
+
+/* roofline: one SVG, log-log. points = [{name, ops, bytes, time_s (measured, optional), color, weight}] */
+/* The roofline of one processor, with a table of its points. Select a row or a dot: the dot gets its label, the others fade, and
+   the reading line says what binds it and which directions move it. points = [{name, ops, bytes, time_s, weight, color, go, golabel}].
+   A point with `go` has a link in its row: `go()` opens its detailed analysis.
+   o = {sel: index of the first selection, mini: true for a small chart with no table (the block panel)}. */
+function roofline(host, rf, points, o = {}) {
+  const P = rf.peak, B = rf.bandwidth, ridge = P / B, u = esc(rf.ops_unit), L = Math.log10;
+  const pts = points.filter(p => p.bytes > 0 && p.ops > 0).map(p => { const I = p.ops / p.bytes; return { ...p, I, att: Math.min(P, B * I), rate: p.time_s ? p.ops / p.time_s : null }; });
+  if (!pts.length) { host.innerHTML = `<p class="note">No point has both operations and bytes, thus no roofline.</p>`; return; }
+  const wsum = pts.reduce((a, p) => a + (p.weight || 0), 0) || 1, wmax = Math.max(...pts.map(p => p.weight || 0), 1e-12);
+  /* the axes fit the points, the ridge and the compute roof, with half a decade of margin */
+  const lx = pts.map(p => L(p.I)).concat(L(ridge)), ly = pts.flatMap(p => [L(p.att), L(p.rate || p.att)]).concat(L(P));
+  const x0 = Math.floor((Math.min(...lx) - .3) * 2) / 2, x1 = Math.ceil((Math.max(...lx) + .3) * 2) / 2;
+  const y0 = Math.floor((Math.min(...ly) - .3) * 2) / 2, y1 = Math.ceil((L(P) + .25) * 2) / 2;
+  const W = o.mini ? 520 : 680, H = o.mini ? 300 : 440, m = { l: 62, r: 18, t: 18, b: 44 };
+  const X = v => m.l + (L(v) - x0) / (x1 - x0) * (W - m.l - m.r), Y = v => H - m.b - (L(v) - y0) / (y1 - y0) * (H - m.t - m.b);
+  const st = { sel: o.sel ?? null };
+  const fx = x => x < 10 ? x.toFixed(1) : fmt(Math.round(x));
+  const bound = p => p.I < ridge ? `memory-bound, ${fx(ridge / p.I)}× below the ridge` : `compute-bound, ${fx(p.I / ridge)}× past the ridge`;
+  const ofRoof = p => p.rate ? 100 * p.rate / p.att : null;
+  /* what binds the point, and the directions that move it (reference §4 of teach-ai-system) */
+  const reading = p => {
+    if (!p) return `<span class="note">Select a row or a dot.</span>`;
+    const r = ofRoof(p), mem = p.I < ridge;
+    return `<b>${esc(p.name)}</b> is ${bound(p)}. Its roof here is <b class="mono">${fmt(p.att)} ${u}/s</b>${r === null ? ", and it has no measured time." : `, and it runs at <b class="mono">${fmt(p.rate)} ${u}/s</b>: <b>${r.toFixed(0)} %</b> of that roof.${r > 100 ? " Above 100 %: the roof here is lower than the real limit, for example a fitted bandwidth." : ""}`}
+      <div class="rfdir">${r !== null && r < 80 ? `<span>The gap to the roof is time with the unit not busy: ${dirText("④ ⑤ ⑧ ⑨")} move the dot up.</span>` : ""}
+      ${mem ? `<span>The roof itself is low because of the bytes: ${dirText("③")} moves the dot right, ${dirText("②")} raises the slope, ${dirText("⑦")} is judged by the time.</span>`
+            : `<span>The compute roof binds: ${dirText("⑦")} needs fewer operations, ${dirText("④")} fills the unit, ${dirText("①")} raises the roof.</span>`}</div>`;
+  };
+  const svg = () => {
+    let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="rfsvg">`;
+    s += `<rect x="${m.l}" y="${m.t}" width="${Math.max(0, X(ridge) - m.l)}" height="${H - m.t - m.b}" fill="rgba(240,121,143,.06)"/><rect x="${X(ridge)}" y="${m.t}" width="${Math.max(0, W - m.r - X(ridge))}" height="${H - m.t - m.b}" fill="rgba(165,240,74,.05)"/>`;
+    for (let e = Math.ceil(x0); e <= x1; e++) s += `<line x1="${X(10 ** e)}" x2="${X(10 ** e)}" y1="${m.t}" y2="${H - m.b}" stroke="rgba(124,134,238,.13)"/><text x="${X(10 ** e)}" y="${H - m.b + 16}" text-anchor="middle">${fmt(10 ** e)}</text>`;
+    for (let e = Math.ceil(y0); e <= y1; e++) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(10 ** e)}" y2="${Y(10 ** e)}" stroke="rgba(124,134,238,.13)"/><text x="${m.l - 6}" y="${Y(10 ** e) + 4}" text-anchor="end">${fmt(10 ** e)}</text>`;
+    const xs = Math.max(10 ** x0, 10 ** y0 / B);
+    s += `<polyline points="${X(xs)},${Y(B * xs)} ${X(ridge)},${Y(P)} ${X(10 ** x1)},${Y(P)}" fill="none" stroke="#e8eaf2" stroke-width="2.5"/>`;
+    s += `<line x1="${X(ridge)}" x2="${X(ridge)}" y1="${Y(P)}" y2="${H - m.b}" stroke="#7c86ee" stroke-dasharray="5 5"/><text x="${X(ridge) + (X(ridge) > W - 150 ? -6 : 6)}" y="${H - m.b - 8}" text-anchor="${X(ridge) > W - 150 ? "end" : "start"}">ridge ${fmt(ridge)} ${u}/B</text>`;
+    s += `<text x="${W - m.r - 4}" y="${Y(P) - 7}" text-anchor="end">compute roof ${fmt(P)} ${u}/s</text>`;
+    const ang = -Math.atan2(Y(B * xs) - Y(P), X(ridge) - X(xs)) * 180 / Math.PI; /* the label of the memory roof goes where the slope is farthest from every point */
+    const fr = [.08, .2, .32, .44, .56, .68].map(f => [f, Math.min(...pts.map(p => Math.abs(X(p.I) - (X(xs) + f * (X(ridge) - X(xs)) + 55))))]).sort((a, b) => b[1] - a[1])[0][0];
+    const lxp = X(xs) + fr * (X(ridge) - X(xs)), lyp = Y(B * 10 ** (L(xs) + fr * (L(ridge) - L(xs)))) - 8;
+    s += `<text x="${lxp}" y="${lyp}" transform="rotate(${ang} ${lxp} ${lyp})">memory roof ${fmt(B, "B")}/s</text>`;
+    s += `<text x="${(W + m.l) / 2}" y="${H - 6}" text-anchor="middle">intensity, ${u} per byte (log)</text><text transform="rotate(-90 13 ${H / 2})" x="13" y="${H / 2}" text-anchor="middle">${u} per second (log)</text>`;
+    /* each point: a hollow ring at its roof, a solid dot at its measured rate, a line for the gap between them */
+    const order = pts.map((p, i) => i).sort((a, b) => (a === st.sel) - (b === st.sel));
+    order.forEach(i => {
+      const p = pts[i], on = st.sel === null || st.sel === i, r = o.mini ? 6 : 4.5 + 7 * Math.sqrt((p.weight || 0) / wmax), op = on || o.mini ? 1 : .18, y = p.rate || p.att;
+      s += `<g class="rp" data-i="${i}" style="cursor:pointer;opacity:${op}">`;
+      if (p.rate) s += `<line x1="${X(p.I)}" x2="${X(p.I)}" y1="${Y(p.att)}" y2="${Y(p.rate)}" stroke="${p.color}" stroke-width="2" stroke-dasharray="2 3"/>`;
+      s += `<circle cx="${X(p.I)}" cy="${Y(p.att)}" r="${p.rate ? 5 : r}" fill="${p.rate ? "none" : p.color}" fill-opacity=".35" stroke="${p.color}" stroke-width="1.8"/>`;
+      if (p.rate) s += `<circle cx="${X(p.I)}" cy="${Y(p.rate)}" r="${r}" fill="${p.color}" stroke="#0e1120" stroke-width="1.2"/>`;
+      if (st.sel === i) { const right = X(p.I) < W * .62, lx2 = X(p.I) + (right ? 16 : -16);
+        s += `<circle cx="${X(p.I)}" cy="${Y(y)}" r="${r + 5}" fill="none" stroke="#e8eaf2" stroke-width="1.5"/><text class="rfl" x="${lx2}" y="${Y(y) + 4}" text-anchor="${right ? "start" : "end"}">${esc(p.name)}</text>`; }
+      s += `</g>`;
+    });
+    return s + `</svg>`;
+  };
+  const table = () => `<table class="rft"><tr><th>${o.mini ? "Point" : "Item"}</th><th class="n">Intensity</th><th class="n">Roof here</th><th class="n">Measured</th><th class="n">Of roof</th><th class="n">Share</th></tr>${pts.map((p, i) => {
+    const r = ofRoof(p); return `<tr class="pick rfr${st.sel === i ? " on" : ""}" data-i="${i}"><td><i class="sw" style="background:${p.color}"></i>${esc(p.name)}<div class="note">${p.I < ridge ? "memory" : "compute"}-bound</div>${p.go ? `<button class="link rfgo" data-g="${i}"${p.gotip ? ` title="${esc(p.gotip)}"` : ""}>${esc(p.golabel || "details")} →</button>` : ""}</td><td class="n">${fmt(p.I)}</td><td class="n">${fmt(p.att)}</td><td class="n">${p.rate ? fmt(p.rate) : "none"}</td>
+      <td class="n">${r === null ? "" : `<span class="bar" style="width:${Math.min(60, .6 * r)}px"></span>${r.toFixed(0)} %`}</td><td class="n">${p.weight ? pct(p.weight, wsum) : ""}</td></tr>`; }).join("")}</table>
+      <p class="note">Intensity in ${u} per byte. Roof and measured in ${u} per second. Share: of the time or the bytes of these points.</p>`;
+  const draw = () => {
+    host.innerHTML = `<div class="${o.mini ? "" : "rfwrap"}"><div><div class="rfread">${reading(st.sel === null ? null : pts[st.sel])}</div><div style="${o.mini ? "max-width:560px" : ""}">${svg()}</div>
+      <div class="row legend"><span>Ring: the roof at the intensity of the point (predicted). Dot: the measured rate. The dotted line between them is the time when the unit is not busy.${o.mini ? ` Grey: ${esc(pts[1] ? pts[1].name : "")}, for comparison.` : " Size: the share."}</span></div></div>
+      ${o.mini ? "" : `<div>${table()}<p class="note">Peak: ${esc(rf.peak_source || "")}. Bandwidth: ${esc(rf.bandwidth_source || "")}.</p></div>`}</div>`;
+    host.querySelectorAll(".rfgo").forEach(b => b.addEventListener("click", ev => { ev.stopPropagation(); hideTip(); pts[+b.dataset.g].go(); }));
+    host.querySelectorAll(".rp, .rfr").forEach(g => { const i = +g.dataset.i;
+      g.addEventListener("click", () => { st.sel = st.sel === i ? null : i; draw(); });
+      g.addEventListener("mouseenter", () => { const p = pts[i]; host.querySelectorAll(`[data-i="${i}"]`).forEach(x => x.classList.add("hov"));
+        if (g.classList.contains("rp")) g.onmousemove = ev => showTip(ev, `<b>${esc(p.name)}</b><br>${fmt(p.ops)} ${u} · ${fmt(p.bytes, "B")}<br>intensity <b>${fmt(p.I)}</b> ${u}/B, ${bound(p)}`); });
+      g.addEventListener("mouseleave", () => { host.querySelectorAll(".hov").forEach(x => x.classList.remove("hov")); hideTip(); });
+    });
+  };
+  draw();
+}
+
+/* one chart of a sweep: each series as a line over the operating variable. A series that is not measured is dashed.
+   chart = {title, unit, scale, series: [{label, status, source, values: [[x, y]]}]}. The points of the analysis are vertical lines. */
+function sweepChart(host, S, chart, points, sel) {
+  const W = 560, H = 300, m = { l: 64, r: 30, t: 12, b: 42 }, logx = S.scale !== "linear", logy = chart.scale === "log";
+  const xs = chart.series.flatMap(s => s.values.map(v => v[0])).concat(points.filter(p => p.x !== undefined).map(p => p.x)), ys = chart.series.flatMap(s => s.values.map(v => v[1]));
+  const tx = v => logx ? Math.log10(v) : v, ty = v => logy ? Math.log10(v) : v;
+  const x0 = tx(Math.min(...xs)), x1 = tx(Math.max(...xs)), y0 = logy ? Math.floor(ty(Math.min(...ys))) : 0, y1 = logy ? Math.ceil(ty(Math.max(...ys))) : ty(Math.max(...ys)) * 1.08;
+  const X = v => m.l + (tx(v) - x0) / ((x1 - x0) || 1) * (W - m.l - m.r), Y = v => H - m.b - (ty(v) - y0) / ((y1 - y0) || 1) * (H - m.t - m.b);
+  let s = `<svg class="rfsvg" viewBox="0 0 ${W} ${H}" width="100%">`;
+  /* y ticks: the decades on a log axis, else five steps of 1, 2 or 5 times a power of ten */
+  let yt = [];
+  if (logy) for (let e = y0; e <= y1; e++) yt.push(10 ** e);
+  else { const raw = y1 / 5, p = 10 ** Math.floor(Math.log10(raw || 1)), step = [1, 2, 5, 10].map(k => k * p).find(k => k >= raw); for (let y = 0; y <= y1 + 1e-12; y += step) yt.push(y); }
+  yt.forEach(y => { s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(y)}" y2="${Y(y)}" stroke="rgba(124,134,238,.12)"/><text x="${m.l - 6}" y="${Y(y) + 4}" text-anchor="end">${fmt(y)}</text>`; });
+  /* x ticks: the x values of the data, skipped where two labels would touch */
+  let last = -1e9; [...new Set(xs)].sort((a, b) => a - b).forEach(x => { if (X(x) - last < 46) return; last = X(x);
+    s += `<text x="${X(x)}" y="${H - m.b + 15}" text-anchor="middle">${fmt(x)}</text>`; });
+  s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle">${esc(S.variable)}${S.unit ? ` (${esc(S.unit)})` : ""}</text>`;
+  s += `<text x="12" y="${(m.t + H - m.b) / 2}" text-anchor="middle" transform="rotate(-90 12 ${(m.t + H - m.b) / 2})">${esc(chart.unit || "")}</text>`;
+  points.filter(p => p.x !== undefined).forEach(p => { s += `<line x1="${X(p.x)}" x2="${X(p.x)}" y1="${m.t}" y2="${H - m.b}" stroke="${p.id === sel ? "#e8eaf2" : "rgba(232,234,242,.35)"}" stroke-width="${p.id === sel ? 1.5 : 1}"${p.id === sel ? "" : ` stroke-dasharray="3 4"`}/>`; });
+  chart.series.forEach((se, i) => { const col = PALETTE[i % PALETTE.length], v = se.values.slice().sort((a, b) => a[0] - b[0]);
+    s += `<polyline fill="none" stroke="${col}" stroke-width="2"${se.status === "measured" ? "" : ` stroke-dasharray="6 4"`} points="${v.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}"/>`;
+    v.forEach(([x, y]) => { s += `<circle cx="${X(x)}" cy="${Y(y)}" r="4" fill="${col}" stroke="#0e1120" stroke-width="2" data-tip="${esc(`${se.label}: ${fmt(y, chart.unit)} at ${fmt(x)}${S.unit ? " " + S.unit : ""} (${se.status})`)}"/>`; }); });
+  host.innerHTML = s + `</svg><div class="row legend">${chart.series.map((se, i) => `<span><i class="sw" style="background:${PALETTE[i % PALETTE.length]}"></i>${esc(se.label)} ${badge(se.status)}</span>`).join("")}</div>`;
+}
+
+/* ------------------------------------------------------------------ system */
+function systemView(D, root) {
+  const Q = D.quantities, qById = Object.fromEntries(Q.map(q => [q.id, q]));
+  /* one model, converted for and measured on each platform: `platforms` gives the selector. A quantity, a roofline or a map with a
+     `platform` belongs to that platform (or to a list of them). The same measure on two platforms shares its `metric`. */
+  const PL = D.platforms || [], HWS = [].concat(D.hardware || []);
+  /* one model at several operating points (a phase at one context length, batch size, ...): `points` gives the selector.
+     A quantity, a roofline, a gap or a lever with a `point` belongs to that point (or to a list of them). A point can give
+     its own `contract` and `verdict`. */
+  const PT = D.points || [];
+  const nodes = D.nodes, groups = [...new Set(nodes.map(n => n.group || ""))];
+  const colorOf = n => n.color || PALETTE[groups.indexOf(n.group || "") % PALETTE.length];
+  const procById = Object.fromEntries((D.processors || []).map(p => [p.id, p]));
+  const agg = (q, list) => q.agg === "max" ? Math.max(0, ...list) : list.reduce((a, b) => a + b, 0);
+  const total = id => D.totals[id] ?? agg(qById[id], nodes.map(n => n.values[id] || 0));
+  const ofWhat = q => q.agg === "max" ? "of the peak" : "of the model";
+  const st = { tab: "breakdown", q: (Q.find(q => q.default) || Q[0]).id, sel: null, playing: false, kernel: null, plat: PL.length ? PL[0].id : null, pt: PT.length ? (PT.find(p => p.default) || PT[0]).id : null };
+  const inPt = x => !x.point || !st.pt || [].concat(x.point).includes(st.pt);
+  const onPlat = q => (!q.platform || !st.plat || [].concat(q.platform).includes(st.plat)) && inPt(q), QV = () => Q.filter(onPlat);
+  if (!onPlat(qById[st.q])) st.q = (QV().find(q => q.default) || QV()[0]).id;
+  /* the quantity of a metric on this platform: the one of this platform first, then one of every platform, then the id itself */
+  const qOf = key => Q.find(q => (q.metric || q.id) === key && q.platform && onPlat(q)) || Q.find(q => (q.metric || q.id) === key && onPlat(q)) || qById[key];
+  const hwFor = p => HWS.find(h => h.platform === p) || HWS[0];
+  const curPt = () => PT.find(p => p.id === st.pt) || {};
+  const conOf = p => ({ ...(D.contract || {}), ...((p || {}).contract || {}) });
+
+  root.innerHTML = `
+  <h1>${esc(D.title)}</h1><p class="sub">${esc(D.subtitle || "")}</p>
+  <h2 class="sec">Setup</h2>${specTables(D.specs, D.profile)}
+  <h2 class="sec">Result</h2>
+  ${PT.length > 1 ? `<div class="row plats" id="points"></div>` : ""}<div id="result"></div>${summaryTable(D.summary)}
+  <h2 class="sec">Analysis</h2>${PL.length > 1 ? `<div class="row plats" id="plats"></div>` : ""}${HWS.length ? `<div class="panel hw" id="hw"></div>` : ""}<div class="row tabs" id="tabs" style="margin-top:0"></div><div id="view"></div>${sources(D.sources)}`;
+  /* the hardware that one block uses, with its numbers: each processor of `by_processor` shows its part of the selected quantity,
+     and each node of `hw` lights. `hw` is a list of node ids, or {node id: quantity id or metric}: that node shows the value of the block */
+  let HW = HWS.length ? hwMap($("#hw"), hwFor(st.plat)) : null;
+  const hwOf = n => {
+    const q = qById[st.q], bp = n.by_processor || {}, ps = Object.keys(bp), on = new Set([n.processor, ...ps].filter(Boolean)), vals = {};
+    const pv = ps.map(p => bp[p][st.q]), psum = pv.reduce((a, x) => a + (x || 0), 0);
+    ps.forEach((p, i) => { if (psum > 0 && pv[i] !== undefined) vals[p] = { text: `${fmt(pv[i], q.unit, q.decimals)} · ${pct(pv[i], psum)}`, level: pv[i] / psum }; });
+    if (!ps.length && n.processor && n.values[st.q] !== undefined) vals[n.processor] = { text: fmt(n.values[st.q], q.unit, q.decimals), level: 1 };
+    const hw = n.hw || [];
+    (Array.isArray(hw) ? hw.map(id => [id, null]) : Object.entries(hw)).forEach(([id, key]) => { on.add(id); const k = key && qOf(key);
+      if (k && n.values[k.id] !== undefined) vals[id] = { text: (k.short ? k.short + " " : "") + fmt(n.values[k.id], k.unit, k.decimals), level: n.values[k.id] / Math.max(...nodes.map(m => m.values[k.id] || 0), 1e-12) }; });
+    return { nodes: [...on], vals, label: `${n.name}: ${q.label}` };
+  };
+  const hwSel = () => HW && HW(st.sel === null ? null : hwOf(nodes[st.sel]));
+  function drawPlats() {
+    const host = $("#plats"); if (!host) return;
+    host.innerHTML = `<span class="qg">Platform</span>` + PL.map(p => `<button class="small ${p.id === st.plat ? "on" : ""}" data-p="${esc(p.id)}"${tipAttr(p.note)}>${esc(p.name)}</button>`).join("");
+    host.querySelectorAll("button").forEach(b => b.onclick = () => { if (b.dataset.p === st.plat) return; const cur = qById[st.q]; st.plat = b.dataset.p;
+      if (!onPlat(cur)) st.q = (qOf(cur.metric || cur.id) || QV()[0]).id; st.rf = 0; stop();
+      if (HWS.length) HW = hwMap($("#hw"), hwFor(st.plat)); drawPlats(); draw(); });
+  }
+  drawPlats();
+  /* the Result of the selected point: its contract value against the budget, and its verdict */
+  function drawResult() {
+    const c = conOf(curPt());
+    $("#result").innerHTML = `
+  <div class="gauge" style="margin-top:0">
+    <div class="panel"><h2>Contract: ${esc(c.metric || "")}</h2>
+      <div class="big">${fmt(c.value)}<small>${esc(c.unit || "")} ${badge(c.status)}</small></div>
+      ${c.budget ? `<div class="track"><i id="gaugefill"></i></div><div class="note">${fmt(c.value)} of ${fmt(c.budget)} ${esc(c.unit)} (${esc(c.budget_label || "budget")}) = ${(100 * c.value / c.budget).toFixed(0)} %</div>` : ""}
+      <div class="row" style="margin-top:10px">${(c.derived || []).map(d => `<span class="chip">${esc(d.label)}<b>${esc(d.value)}</b></span>`).join("")}
+      ${c.accuracy ? `<span class="chip" title="${esc(c.accuracy.note || "")}">${esc(c.accuracy.label)}<b>${esc(c.accuracy.value)}</b></span>` : `<span class="chip">accuracy gate<b>none</b></span>`}</div>
+      ${c.accuracy && c.accuracy.note ? `<div class="note" style="margin-top:6px">${esc(c.accuracy.note)}</div>` : ""}
+    </div>
+    <div class="panel"><h2>Verdict</h2><div class="verdict">${dirText(curPt().verdict || D.verdict || "")}</div>
+      <div class="row legend">${Object.keys(STATUS).map(k => badge(k)).join("")}<span>Marks of the numbers. Point at one for its meaning.</span></div></div>
+  </div>`;
+    requestAnimationFrame(() => { const g = $("#gaugefill"); if (g) g.style.width = Math.min(100, 100 * c.value / c.budget) + "%"; });
+  }
+  function drawPoints() {
+    const host = $("#points"); if (!host) return;
+    host.innerHTML = `<span class="qg">Operating point</span>` + PT.map(p => `<button class="small ${p.id === st.pt ? "on" : ""}" data-p="${esc(p.id)}"${tipAttr(p.note)}>${esc(p.name)}</button>`).join("");
+    host.querySelectorAll("button").forEach(b => b.onclick = () => selectPoint(b.dataset.p));
+  }
+  function selectPoint(id) {
+    if (id === st.pt) return; const cur = qById[st.q]; st.pt = id;
+    if (!onPlat(cur)) st.q = (qOf(cur.metric || cur.id) || QV()[0]).id; st.rf = 0; stop(); drawPoints(); drawResult(); draw();
+  }
+  drawPoints(); drawResult();
+
+  const TABS = [["breakdown", "Structure and cost"], ["placement", "Memory and control"], ["roofline", "Roofline"], ["levers", "Levers"]].concat(D.sweep ? [["sweep", "Sweep"]] : []);
+  function drawTabs() {
+    $("#tabs").innerHTML = TABS.map(([id, t]) => `<button data-t="${id}" class="${st.tab === id ? "on" : ""}">${t}</button>`).join("");
+    $("#tabs").querySelectorAll("button").forEach(b => b.onclick = () => { st.tab = b.dataset.t; st.kernel = null; stop(); draw(); });
+  }
+  function draw() { drawTabs(); hwSel(); const v = $("#view"); v.className = "fade"; void v.offsetWidth; ({ breakdown, placement, roof, levers, sweep })[st.tab === "roofline" ? "roof" : st.tab](v); }
+
+  /* --- breakdown */
+  let timer = null;
+  function stop() { st.playing = false; clearTimeout(timer); }
+  function breakdown(v) {
+    if (st.kernel) return kernelView(D.kernels[st.kernel], v, () => { st.kernel = null; draw(); }, HW);
+    hwSel();
+    v.innerHTML = `
+      <div class="panel"><div class="row" style="justify-content:space-between">
+        <div class="row" id="qsel"></div><div class="row"><span class="note" id="playnote"></span><button id="play" class="small">▶ Play one unit of work</button></div></div>
+        <div class="stack" id="stack"><div class="playhead" id="ph"></div></div><div class="row stacklegend" id="slegend"></div><div class="note" id="closure"></div></div>
+      <div class="split"><div class="panel arch" id="arch"></div><div class="panel" id="detail"></div></div>`;
+    const qv = QV();
+    $("#qsel").innerHTML = qv.map((q, i) => (q.group && q.group !== (qv[i - 1] || {}).group ? `<span class="qg">${esc(q.group)}</span>` : "") + `<button class="small ${q.id === st.q ? "on" : ""}" data-q="${q.id}"${tipAttr(q.help)}>${esc(q.label)}</button>`).join("");
+    $("#qsel").querySelectorAll("button").forEach(b => b.onclick = () => { st.q = b.dataset.q; stop(); breakdown(v); });
+    const q = qById[st.q], T = total(st.q);
+    const stack = $("#stack"), peakq = q.agg === "max"; stack.classList.toggle("profile", peakq);
+    nodes.forEach((n, i) => {
+      const x = n.values[st.q] || 0, s = el("div", { class: "seg" + (st.sel === i ? " sel" : ""), style: `flex-grow:0;background:${colorOf(n)}` + (peakq ? ";height:0" : "") });
+      s.onmousemove = ev => showTip(ev, `<b>${esc(n.name)}</b><br>${esc(q.label)}: <b>${fmt(n.values[st.q], q.unit, q.decimals)}</b> (${pct(x, T)} ${ofWhat(q)})`);
+      s.onmouseleave = hideTip; s.onclick = () => pick(i);
+      stack.appendChild(s); requestAnimationFrame(() => peakq ? s.style.height = 100 * x / (T || 1) + "%" : s.style.flexGrow = Math.max(x, 0));
+    });
+    const gval = g => agg(q, nodes.filter(n => (n.group || "") === g).map(n => n.values[st.q] || 0));
+    $("#slegend").innerHTML = groups.map((g, i) => `<span><i class="sw" style="background:${PALETTE[i % PALETTE.length]}"></i>${esc(g || "model")}</span>`).join("") +
+      `<span style="margin-left:auto">${esc(q.label)}, ${peakq ? "peak" : "total"} <b class="mono">${fmt(T, q.unit, q.decimals)}</b> ${badge(q.status)}</span>`;
+    const meas = (D.measured || {})[st.q];
+    $("#closure").innerHTML = (q.help ? esc(q.help) + " " : "") + (q.source ? `Source: ${esc(q.source)}. ` : "") + (meas ? `Measured total: <b class="mono">${fmt(meas.value, q.unit, q.decimals)}</b>${meas.spread ? " (" + esc(meas.spread) + ")" : ""}. Not explained by the rows: <b class="mono">${fmt(meas.value - T, q.unit, q.decimals)}</b> (${pct(meas.value - T, meas.value)}).` : "");
+    // architecture: the blocks as a graph
+    const arch = $("#arch"), vmax = Math.max(T, 1e-12);   // the bar is the share of the total, as the percentage beside it
+    arch.innerHTML = `<h2>Model architecture</h2><div id="archg"></div><p class="note" id="archnote" style="margin:10px 0 0"></p>`;
+    const nskip = dag($("#archg"), nodes.map((n, i) => { const x = n.values[st.q];
+      return { id: n.id || n.name, group: n.group || "", out: n.shape_out, color: colorOf(n), frac: (x || 0) / vmax, cls: "node" + (st.sel === i ? " sel" : ""), tip: n.note ? esc(n.note) : "",
+        glabel: `<span>${esc(n.group || "")}</span><span class="mono">${fmt(gval(n.group || ""), q.unit, q.decimals)} · ${pct(gval(n.group || ""), T)}</span>`,
+        html: `<div class="nl"><span class="nm">${esc(n.name)}${n.repeat > 1 ? ` ×${n.repeat}` : ""}</span><span class="v">${fmt(x, q.unit, q.decimals)}<small>${x === undefined ? "" : pct(x, T)}</small></span></div>` }; }),
+      D.edges, { h: 34, gap: 24, groups: true, onPick: pick });
+    $("#archnote").innerHTML = `Select a block for its structure and its numbers. Select it again for the full model. Arrow: a tensor, with its shape. ${nskip ? "Line at the right: a skip connection. " : ""}Bar: ${esc(q.label.toLowerCase())} as a share ${ofWhat(q)}.${D.edges_note ? " " + esc(D.edges_note) : ""}`;
+    detail();
+    $("#play").onclick = () => { if (st.playing) { stop(); breakdown(v); } else play(); };
+  }
+  function pick(i) { st.sel = st.sel === i ? null : i; stop(); breakdown($("#view")); }
+  function play() {
+    st.playing = true; $("#play").textContent = "■ Stop"; const T = total(st.q), ph = $("#ph"), q = qById[st.q];
+    let i = 0, acc = 0; ph.style.opacity = 1;
+    (function next() {
+      document.querySelectorAll(".gn.live").forEach(n => n.classList.remove("live"));
+      if (!st.playing || i >= nodes.length) { hwSel(); ph.style.opacity = 0; st.playing = false; $("#play").textContent = "▶ Play one unit of work"; $("#playnote").textContent = ""; return; }
+      const n = nodes[i], share = q.agg === "max" ? 1 / nodes.length : (n.values[st.q] || 0) / T, dur = 220 + 9000 * share;
+      if (HW) HW(hwOf(n));
+      const d = document.querySelector(`#archg .gn[data-i="${i}"]`); d.classList.add("live"); d.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      $("#playnote").innerHTML = `${esc(n.name)}: <b class="mono">${fmt(n.values[st.q], q.unit, q.decimals)}</b>`;
+      ph.style.transition = "none"; ph.style.left = 100 * acc / T + "%"; void ph.offsetWidth;
+      ph.style.transition = `left ${dur}ms linear`; acc += share * T; ph.style.left = 100 * acc / T + "%";
+      i++; timer = setTimeout(next, dur);
+    })();
+  }
+  function valueCards(values, measured) {
+    return `<div class="cards">${QV().map(q => { const T = total(q.id), x = values[q.id]; const m = measured && measured[q.id];
+      return `<div class="card"><div class="k"><span${tipAttr(q.help)}>${esc(q.label)}</span>${badge(m !== undefined ? "measured" : q.status)}</div><div class="val">${fmt(m !== undefined ? m : x, q.unit, q.decimals)}</div>
+        <div class="sh">${values === D.totals ? "full model" : x === undefined ? "–" : pct(x, T) + " " + ofWhat(q)}${m !== undefined ? ` · predicted ${fmt(x, q.unit, q.decimals)}` : ""}</div><div class="mini"><i style="width:${values === D.totals ? 100 : 100 * (x || 0) / (T || 1)}%"></i></div></div>`; }).join("")}</div>`;
+  }
+  function rows(list, cols, brief) { // list of {name, values, ...}
+    const vmax = Math.max(agg(qById[st.q], list.map(r => r.values[st.q] || 0)), 1e-12), Q = QV().filter(x => list.some(r => r.values[x.id] !== undefined));
+    return `<div class="scroll"><table><tr><th>${cols[0]}</th>${Q.map(x => `<th class="n"${tipAttr(x.help)}>${esc(x.label)}</th>`).join("")}</tr>` + list.map(r =>
+      `<tr><td><span class="bar" style="width:${90 * (r.values[st.q] || 0) / vmax}px;background:${r.color || "var(--blue)"}"></span><b>${esc(r.name)}</b>${r.kernel && D.kernels && D.kernels[r.kernel] ? ` <button class="link" data-k="${esc(r.kernel)}">open kernel →</button>` : ""}${r.note && !brief ? `<div class="note">${esc(r.note)}</div>` : ""}</td>
+       ${Q.map(x => `<td class="n">${fmt(r.values[x.id], x.unit, x.decimals)}</td>`).join("")}</tr>`).join("") + `</table></div>`;
+  }
+  const foot = list => list && list.length ? `<div class="sect"><h2>Memory footprint: the bytes that must exist at one time</h2><table>${list.map(x =>
+    `<tr><td><b>${esc(x.name)}</b>${x.note ? `<div class="note">${esc(x.note)}</div>` : ""}</td><td class="n">${fmt(x.bytes, "B")}</td><td style="width:1%">${badge(x.status)}</td></tr>`).join("")}</table></div>` : "";
+  function detail() {
+    const d = $("#detail"); let h;
+    if (st.sel === null) {
+      const top = nodes.map((n, i) => ({ ...n, i })).sort((a, b) => (b.values[st.q] || 0) - (a.values[st.q] || 0)).slice(0, 6);
+      const byOp = {}; nodes.forEach(n => (n.parts || []).forEach(p => { const o = byOp[p.name] = byOp[p.name] || { name: p.name, kernel: p.kernel, note: p.note, values: {} }; Q.forEach(x => { if (p.values[x.id] !== undefined) o.values[x.id] = (o.values[x.id] || 0) + p.values[x.id]; }); }));
+      const ops = Object.values(byOp).sort((a, b) => (b.values[st.q] || 0) - (a.values[st.q] || 0)).slice(0, 12);
+      h = `<h2>Full model</h2><h3>${esc(D.title)}</h3>
+        ${valueCards(D.totals, Object.fromEntries(Object.entries(D.measured || {}).map(([k, m]) => [k, m.value])))}${foot(D.footprint)}
+        <div class="sect"><h2>Largest blocks by ${esc(qById[st.q].label.toLowerCase())}</h2>${rows(top, ["Block"])}</div>
+        ${ops.length ? `<div class="sect"><h2>By operator, full model</h2>${rows(ops, ["Operator"])}</div>` : ""}`;
+    } else {
+      const n = nodes[st.sel], p = procById[n.processor] || {};
+      const tq = Q.filter(x => x.id === st.q && (n.top || []).some(t => t.values[x.id] !== undefined));
+      const body = `${valueCards(n.values, n.measured)}${foot(n.footprint)}
+        ${n.parts ? `<div class="sect"><h2>By operator</h2>${rows([...n.parts].sort((a, b) => (b.values[st.q] || 0) - (a.values[st.q] || 0)), ["Operator"], true)}</div>` : ""}
+        ${n.sites ? `<div class="sect"><h2>By site</h2>${rows([...n.sites].sort((a, b) => (b.values[st.q] || 0) - (a.values[st.q] || 0)), ["Site"])}</div>` : ""}
+        ${n.top ? `<div class="sect"><h2>Largest single nodes</h2><div class="scroll"><table><tr><th>Node</th><th>Output</th><th>On</th>${tq.map(x => `<th class="n">${esc(x.label)}</th>`).join("")}</tr>${n.top.map(t =>
+          `<tr><td><b class="mono">${esc(t.name)}</b><div class="note mono">${esc(t.tensor || "")}</div></td><td class="mono">${esc(t.shape || "")}</td><td>${esc((procById[t.processor] || {}).short || (procById[t.processor] || {}).name || t.processor || "")}</td>${tq.map(x => `<td class="n">${fmt(t.values[x.id], x.unit, x.decimals)}</td>`).join("")}</tr>`).join("")}</table></div></div>` : ""}`;
+      h = `<h2>${esc(n.group || "Block")}</h2><h3>${esc(n.name)}${n.repeat > 1 ? ` ×${n.repeat}` : ""}</h3>
+        <div class="row" style="margin:8px 0 14px">${n.shape_in ? `<span class="chip">input<b>${esc(n.shape_in)}</b></span>` : ""}${n.shape_out ? `<span class="chip">output<b>${esc(n.shape_out)}</b></span>` : ""}${p.name ? `<span class="chip">compiled for<b>${esc(p.name)}</b></span>` : ""}
+        ${(n.facts || []).map(f => `<span class="chip">${esc(f.label)}<b>${esc(f.value)}</b></span>`).join("")}</div>
+        ${n.note ? `<p class="note">${esc(n.note)}</p>` : ""}
+        ${n.flow ? `<h2>Structure</h2><div id="flowg"></div><p class="note" id="flownote" style="margin:10px 0 22px"></p><h2>Cost</h2>` : ""}${body}
+        <div class="sect" id="brfs"><h2>On the roofline</h2><div id="brf"></div></div>`;
+    }
+    d.innerHTML = h; d.className = "panel";
+    const n = st.sel === null ? null : nodes[st.sel];
+    /* the block against the model (or its processor) on the roofline of its processor on this platform */
+    if (n) { const RF = rfList(), rf = RF.find(r => r.processor === n.processor) || (RF.length === 1 ? RF[0] : null);
+      if (rf && n.values[rf.ops] > 0 && n.values[rf.bytes] > 0) { const multi = RF.length > 1, tm = (D.measured || {})[rf.time];
+        const whole = multi ? rfPoint(rf, nodes.filter(x => x.processor === rf.processor), "all blocks of this processor", "#8a8fa3") : { ...rfPoint(rf, nodes, "full model", "#8a8fa3"), ops: total(rf.ops), bytes: total(rf.bytes), time_s: tm ? tm.value * (rf.time_scale || 1) : null };
+        roofline($("#brf"), rf, [rfPoint(rf, [n], n.name, colorOf(n)), whole], { sel: 0, mini: true }); }
+      else $("#brfs").remove(); }
+    if (n && n.flow) {
+      const q = qById[st.q], fmax = Math.max(...n.flow.map(x => (x.values || {})[q.id] || 0), 1e-12), ft = n.flow.reduce((a, x) => a + ((x.values || {})[q.id] || 0), 0);
+      const items = [{ id: "in", cls: "pseudo", out: n.shape_in, html: `<div class="nl"><span class="nm">block input</span></div><div class="fmath" style="color:var(--grey)">${esc(n.shape_in || "")}</div>` }].concat(n.flow.map(x => { const v = (x.values || {})[q.id];
+        return { id: x.id || x.name, out: x.shape_out, frac: (v || 0) / (q.agg === "max" ? fmax : Math.max(ft, 1e-12)), color: colorOf(n),
+          tip: `<b>${esc(x.name)}</b>${x.math ? `<br><span style="color:var(--pink)" class="mono">${esc(x.math)}</span>` : ""}${x.ops ? `<br>${esc(x.ops)}` : ""}${x.shape_out ? `<br>output ${esc(x.shape_out)}` : ""}${v === undefined ? "" : `<br>${esc(q.label)}: <b>${fmt(v, q.unit, q.decimals)}</b> (${pct(v, ft)} of the block)`}`,
+          html: `<div class="nl"><span class="nm">${esc(x.name)}${x.reads ? `<span class="tag">${esc(x.reads)}</span>` : ""}</span><span class="v">${fmt(v, q.unit, q.decimals)}<small>${v === undefined ? "" : pct(v, ft)}</small></span></div><div class="fmath">${esc(x.math || "")}</div><div class="fops">${esc(x.ops || "")}</div>` }; }));
+      const first = items[1] && items[1].id, e = n.flow_edges ? n.flow_edges.map(([from, to]) => ({ from, to })) : [{ from: "in", to: first }].concat(n.flow.slice(1).map((x, i) => ({ from: n.flow[i].id || n.flow[i].name, to: x.id || x.name })));
+      const ns = dag($("#flowg"), items, e, { h: 66, gap: 24 });
+      $("#flownote").innerHTML = `One box is one module: its equation, then its operator count. Arrow: a tensor, with its shape. ${ns ? "Line at the right: a skip connection. " : ""}Bar: ${esc(q.label.toLowerCase())} as a share of the block.${n.flow_note ? " " + esc(n.flow_note) : ""}`;
+    }
+    d.querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { st.kernel = b.dataset.k; stop(); draw(); scrollTo({ top: $("#tabs").offsetTop - 10, behavior: "smooth" }); });
+  }
+
+  /* --- placement */
+  function placement(v) {
+    const procs = D.processors || [], mem = D.memory || [];
+    // a block with `by_processor` splits its values; a block without it counts fully for its `processor`
+    const share = (n, p) => n.by_processor ? (n.by_processor[p.id] || {}) : (n.processor === p.id ? n.values : {});
+    const Q = QV(), per = procs.map(p => ({ p, vals: Object.fromEntries(Q.map(q => [q.id, q.agg !== "max" && nodes.some(n => share(n, p)[q.id] !== undefined) ? nodes.reduce((a, n) => a + (share(n, p)[q.id] || 0), 0) : null])) }));
+    v.innerHTML = `<div class="panel"><h2>Processors</h2><div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${per.map(({ p, vals }) =>
+      `<div class="card"><div class="k"><span><i class="dotp" style="background:${p.color || "var(--blue)"}"></i><b style="color:var(--text)">${esc(p.name)}</b></span><span class="mono">${p.peak ? fmt(p.peak) + " " + esc(p.peak_unit || "") : ""}</span></div>
+       <div class="note" style="margin:4px 0 8px">${esc(p.note || "")}</div><table>${Q.filter(q => q.agg !== "max").map(q => { const T = total(q.id); return `<tr><td>${esc(q.label)}</td><td class="n">${fmt(vals[q.id], q.unit, q.decimals)}</td><td class="n">${vals[q.id] === null ? "" : pct(vals[q.id], T)}</td></tr>`; }).join("")}</table></div>`).join("")}</div></div>
+      <div class="panel sect"><h2>Memory levels: what each one must hold</h2><table><tr><th>Level</th><th class="n">Size</th><th class="n">Bandwidth</th><th>Demand</th><th>Fit</th></tr>${mem.map(l => {
+        const need = (l.demand || []).reduce((a, x) => a + x.bytes, 0), fit = !l.size || need <= l.size;
+        return `<tr><td><b>${esc(l.name)}</b><div class="note">${esc(l.note || "")}</div></td><td class="n">${l.size ? fmt(l.size, "B") : "–"}</td><td class="n">${l.bandwidth ? fmt(l.bandwidth, "B") + "/s " + badge(l.bandwidth_status) : "–"}</td>
+          <td>${(l.demand || []).map(x => `<div><span class="mono">${fmt(x.bytes, "B")}</span> ${esc(x.name)} ${badge(x.status)}</div>`).join("") || "–"}</td>
+          <td>${(l.demand || []).length ? `<span class="badge" style="color:${fit ? "var(--lime)" : "var(--pink)"}">${fit ? "fits" : (need / l.size).toFixed(0) + "× too large"}</span>` : ""}</td></tr>`; }).join("")}</table></div>
+      <div class="panel sect"><h2>Handoffs between processors, per unit of work</h2>${(D.crossings || []).length ? `<table><tr><th>From</th><th>To</th><th class="n">Count</th><th class="n">Bytes</th><th>Note</th></tr>${D.crossings.map(x =>
+        `<tr><td>${esc(x.from)}</td><td>${esc(x.to)}</td><td class="n">${fmt(x.count)} ${badge(x.status)}</td><td class="n">${x.bytes ? fmt(x.bytes, "B") : "–"}</td><td class="note">${esc(x.note || "")}</td></tr>`).join("")}</table>` : `<p class="note">No handoff is in the analysis.</p>`}</div>`;
+  }
+
+  /* --- roofline */
+  /* open Structure and cost on one block (null: the full model), or on one kernel page */
+  const toTop = () => scrollTo({ top: $("#tabs").offsetTop - 10, behavior: "smooth" });
+  function goBlock(i) { st.tab = "breakdown"; st.kernel = null; st.sel = i; stop(); draw(); toTop(); }
+  function goKernel(k) { st.tab = "breakdown"; st.kernel = k; stop(); draw(); toTop(); }
+  /* the rooflines of this platform: one per processor */
+  const rfList = () => [].concat(D.roofline || []).filter(r => (!r.platform || !st.plat || [].concat(r.platform).includes(st.plat)) && inPt(r));
+  /* one point of a roofline: the sum of a list of blocks. The time counts only when each block has a measured time. */
+  /* the measured time of a block: its `measured` entry, else its value when the time quantity is measured */
+  const tOf = (rf, n) => (n.measured && n.measured[rf.time]) || ((qById[rf.time] || {}).status === "measured" ? n.values[rf.time] : undefined);
+  const rfPoint = (rf, list, name, color) => { const sum = q => list.reduce((a, n) => a + (n.values[q] || 0), 0), all = list.length && list.every(n => tOf(rf, n) > 0);
+    return { name, color, ops: sum(rf.ops), bytes: sum(rf.bytes), weight: sum(rf.weight || "time"), time_s: all ? list.reduce((a, n) => a + tOf(rf, n), 0) * (rf.time_scale || 1) : null }; };
+  function roof(v) {
+    const RF = rfList();
+    if (!RF.length) { v.innerHTML = `<div class="panel"><p class="note">The analysis has no machine numbers${st.plat ? " for this platform" : ""}, thus no roofline.</p></div>`; return; }
+    /* one roofline per processor: with more than one, each shows only the blocks of its processor */
+    const multi = RF.length > 1, rf = RF[Math.min(st.rf || 0, RF.length - 1)], pname = r => (procById[r.processor] || {}).name || r.processor;
+    const mine = multi ? nodes.filter(n => n.processor === rf.processor) : nodes, gs = groups.filter(g => mine.some(n => (n.group || "") === g));
+    const modes = [["groups", "Groups"], ["nodes", "Blocks"], ["ops", "Operators"]].filter(([m]) => m !== "groups" || (gs.length > 1 && gs.length < mine.length))
+      .filter(([m]) => m !== "ops" || mine.some(n => (n.parts || []).length));
+    if (!modes.some(([m]) => m === st.rfm)) st.rfm = modes[0][0];
+    v.innerHTML = `<div class="panel"><div class="row" style="justify-content:space-between"><h2>Roofline of ${esc(pname(rf))}</h2><div class="row">${multi ? `<div class="row" id="rproc">${RF.map((r, i) => `<button class="small${r === rf ? " on" : ""}" data-i="${i}">${esc(pname(r))}</button>`).join("")}</div>` : ""}<div class="row" id="rmode">${modes.map(([m, t]) => `<button class="small${m === st.rfm ? " on" : ""}" data-m="${m}">${t}</button>`).join("")}</div></div></div>${rf.note ? `<div class="note" style="margin:4px 0 8px">${esc(rf.note)}</div>` : ""}<div id="rf"></div></div>`;
+    const tq = rf.weight || "time", ix = n => nodes.indexOf(n);
+    /* each row links to its detailed analysis: a block to its panel in Structure and cost, a group to its largest block,
+       an operator to its kernel page, else to the block where it costs the most */
+    const toBlock = n => ({ go: () => goBlock(ix(n)), golabel: "open the block" });
+    const largest = list => list.reduce((a, n) => (n.values[tq] || 0) > (a.values[tq] || 0) ? n : a, list[0]);
+    let pts;
+    if (st.rfm === "groups") pts = gs.map(g => { const list = mine.filter(n => (n.group || "") === g), big = largest(list);
+      return { ...rfPoint(rf, list, g || "model", PALETTE[groups.indexOf(g) % PALETTE.length]), go: () => goBlock(ix(big)), golabel: list.length > 1 ? `open ${big.name}` : "open the block", gotip: list.length > 1 ? "the largest block of the group" : "" }; });
+    else if (st.rfm === "nodes") pts = mine.map(n => ({ ...rfPoint(rf, [n], n.name + (n.repeat > 1 ? ` ×${n.repeat}` : ""), colorOf(n)), ...toBlock(n) }));
+    else { const by = {}; mine.forEach(n => (n.parts || []).forEach(p => { const o = by[p.name] = by[p.name] || { name: p.name, ops: 0, bytes: 0, weight: 0, kernel: null, top: null, topw: -1 }; o.ops += p.values[rf.ops] || 0; o.bytes += p.values[rf.bytes] || 0; o.weight += p.values[tq] || 0;
+        if (p.kernel && D.kernels && D.kernels[p.kernel]) o.kernel = p.kernel; if ((p.values[tq] || 0) > o.topw) { o.topw = p.values[tq] || 0; o.top = n; } }));
+      pts = Object.values(by).sort((a, b) => b.weight - a.weight).map((o, i) => ({ ...o, color: PALETTE[i % PALETTE.length],
+        ...(o.kernel ? { go: () => goKernel(o.kernel), golabel: "open the kernel" } : { go: () => goBlock(ix(o.top)), golabel: `open ${o.top.name}`, gotip: "the block where this operator costs the most" }) })); }
+    pts.sort((a, b) => (b.weight || 0) - (a.weight || 0));
+    const tm = (D.measured || {})[rf.time], whole = multi ? rfPoint(rf, mine, "all blocks of this processor", "#f0798f") : { ...rfPoint(rf, mine, "full model", "#f0798f"), ops: total(rf.ops), bytes: total(rf.bytes), weight: 0, time_s: tm ? tm.value * (rf.time_scale || 1) : null };
+    whole.weight = 0; whole.go = () => goBlock(null); whole.golabel = "open the full model"; pts.unshift(whole);
+    roofline($("#rf"), rf, pts, { sel: 0 });
+    if (multi) $("#rproc").querySelectorAll("button").forEach(b => b.onclick = () => { st.rf = +b.dataset.i; roof(v); });
+    $("#rmode").querySelectorAll("button").forEach(b => b.onclick = () => { st.rfm = b.dataset.m; roof(v); });
+  }
+
+  /* --- levers */
+  /* the links of a gap or a lever, all in Structure and cost: each operator of `ops` (its kernel page, else the block where it
+     costs the most), each block of `blocks` and the kernel of `kernel` */
+  function linksOf(it) {
+    const out = [], tq = (rfList()[0] || {}).weight || "time", ks = D.kernels || {}, seen = new Set();
+    (it.ops || []).forEach(o => {
+      let top = null, tw = -1, k = null;
+      nodes.forEach(n => (n.parts || []).forEach(p => { if (p.name !== o) return; if (p.kernel && ks[p.kernel]) k = p.kernel; if ((p.values[tq] || 0) > tw) { tw = p.values[tq] || 0; top = n; } }));
+      if (k) out.push({ label: `${o}: the kernel`, tip: "open the kernel page", go: () => goKernel(k) });
+      else if (top) { seen.add(top); out.push({ label: `${o} in ${top.name}`, tip: `open the block where ${o} costs the most`, go: () => goBlock(nodes.indexOf(top)) }); }
+    });
+    /* a block that an operator link already opens gets no second link */
+    (it.blocks || []).forEach(b => { const n = nodes.find(x => x.name === b || x.id === b); if (n && !seen.has(n)) out.push({ label: n.name, tip: "open the block in Structure and cost", go: () => goBlock(nodes.indexOf(n)) }); });
+    if (it.kernel && ks[it.kernel] && !out.some(l => l.label.endsWith("the kernel"))) out.push({ label: `the ${it.kernel} kernel`, tip: "open the kernel page", go: () => goKernel(it.kernel) });
+    return out;
+  }
+  function levers(v) {
+    const G = (D.gaps || []).filter(inPt), L = (D.levers || []).filter(inPt);
+    v.innerHTML = `<div class="panel"><h2>Gap attribution</h2>${G.length ? `<table><tr><th>Gap class</th><th>Evidence</th><th class="n">Size</th></tr>${G.map((g, i) => `<tr class="pick gap" data-i="${i}"><td><b>${esc(g.class)}</b>${g.angle ? ` <span class="cls c-${esc(g.angle)}">${esc(g.angle)}</span>` : ""}${g.direction !== undefined ? `<div>closed by ${dirTags(g.direction)}</div>` : ""}${goLinks(linksOf(g))}</td><td>${dirText(g.evidence)}${exLine(g)}</td><td class="n">${esc(g.size || "")}</td></tr>`).join("")}</table>` : `<p class="note">No measurement, thus no gap attribution.</p>`}</div>
+      <div class="panel sect"><h2>The directions on the roofline</h2><div class="note" style="margin-bottom:6px">Select a gap or a lever. Each direction moves the dot of the model in its own way.</div><div id="dpan"></div></div>
+      <div class="panel sect"><h2>Levers, ranked</h2>${leverTable(L, linksOf)}</div>
+      ${(D.open || []).length ? `<div class="panel sect"><h2>Still open</h2><ul>${D.open.map(o => `<li>${dirText(o)}</li>`).join("")}</ul></div>` : ""}`;
+    /* the dot: the blocks of the item (`blocks`), else the model, on the roofline of this platform */
+    const RF = rfList(), rf = RF[0] || null;
+    const ptOf = it => {
+      if (!rf) return null;
+      const mine = (it.blocks || []).length ? nodes.filter(n => it.blocks.includes(n.name) || it.blocks.includes(n.id)) : RF.length > 1 ? nodes.filter(n => n.processor === rf.processor) : null;
+      if (mine) return rfPoint(rf, mine, "", "");
+      /* the operators of the item: the sum of their parts, with the time only when the time quantity is measured */
+      const ps = (it.ops || []).length ? nodes.flatMap(n => (n.parts || []).filter(p => it.ops.includes(p.name))) : [];
+      if (ps.length) { const sum = q => ps.reduce((a, p) => a + (p.values[q] || 0), 0), t = (qById[rf.time] || {}).status === "measured" ? sum(rf.time) : 0;
+        return { ops: sum(rf.ops), bytes: sum(rf.bytes), time_s: t > 0 ? t * (rf.time_scale || 1) : null }; }
+      const tm = (D.measured || {})[rf.time]; return { ops: total(rf.ops), bytes: total(rf.bytes), time_s: tm ? tm.value * (rf.time_scale || 1) : null };
+    };
+    const show = dirPanel($("#dpan", v), rf, ptOf, linksOf), state = { item: L.find(l => l.direction !== undefined) || L[0] || null, gap: false };
+    wirePicks(v, "tr.lev", L, false, show, state, HW); wirePicks(v, "tr.gap", G, true, show, state, HW);
+    wireGo(v, tr => (tr.classList.contains("gap") ? G : L)[+tr.dataset.i], linksOf);
+    const first = v.querySelector(`tr.lev[data-i="${L.indexOf(state.item)}"]`); if (first) first.classList.add("on");
+    show(state.item, false);
+  }
+  /* --- sweep: the metrics over one operating variable, and the verdict and the first lever of each operating point */
+  function sweep(v) {
+    const S = D.sweep, xl = `${esc(S.variable)}${S.unit ? ` (${esc(S.unit)})` : ""}`;
+    const first = p => ((D.levers || []).find(l => !l.point || [].concat(l.point).includes(p.id)) || {}).name || "";
+    v.innerHTML = `<div class="panel"><h2>${esc(S.title || "Sweep")}</h2>${S.note ? `<div class="note" style="margin-bottom:8px">${esc(S.note)}</div>` : ""}
+      <div class="swgrid">${S.charts.map((c, i) => `<div><h3>${esc(c.title)}</h3><div id="sw${i}"></div></div>`).join("")}</div>
+      <div class="note">Dashed lines: the operating points of the analysis. Solid: the selected point.</div></div>
+      ${PT.length ? `<div class="panel sect"><h2>Operating points</h2><table><tr><th>Point</th>${PT.some(p => p.x !== undefined) ? `<th class="n">${xl}</th>` : ""}<th class="n">Contract</th><th>Verdict</th><th>First lever</th></tr>
+        ${PT.map(p => { const c = conOf(p); return `<tr class="pick${p.id === st.pt ? " on" : ""}" data-p="${esc(p.id)}"><td><b>${esc(p.name)}</b>${p.note ? `<div class="note">${esc(p.note)}</div>` : ""}</td>${PT.some(q => q.x !== undefined) ? `<td class="n">${fmt(p.x)}</td>` : ""}
+          <td class="n">${fmt(c.value)} ${esc(c.unit || "")} ${badge(c.status)}<div class="note">${esc(c.metric || "")}</div></td><td>${dirText(p.verdict || D.verdict || "")}</td><td>${esc(first(p))}</td></tr>`; }).join("")}</table>
+        <p class="note">Select a row: the page shows that point.</p></div>` : ""}`;
+    S.charts.forEach((c, i) => sweepChart($(`#sw${i}`, v), S, c, PT, st.pt));
+    v.querySelectorAll("tr[data-p]").forEach(tr => tr.onclick = () => { selectPoint(tr.dataset.p); });
+  }
+  let rz = null; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (st.tab === "breakdown" && !st.kernel && !st.playing) breakdown($("#view")); }, 200); });
+  draw();
+}
+
+/* ------------------------------------------------------------------ kernel */
+function kernelView(K, root, onBack, sysHW) {
+  const st = { path: (K.paths.find(p => p.default) || K.paths[K.paths.length - 1]).id, step: 0, playing: false };
+  let timer = null;
+  const t = K.totals || {};
+  root.innerHTML = `
+    ${onBack ? `<button class="small" id="back">← Back to the model</button>` : ""}
+    <h1 style="margin-top:${onBack ? 14 : 0}px">${esc(K.title)}</h1><p class="sub">${esc(K.subtitle || "")}</p>
+    <h2 class="sec">Setup</h2>${specTables(K.specs, K.profile)}
+    <h2 class="sec">Result</h2>
+    <div class="gauge" style="margin-top:0"><div class="panel"><h2>Cost of one call</h2><div class="cards" style="margin:0">${(K.cards || []).map(c =>
+      `<div class="card"><div class="k"><span>${esc(c.label)}</span>${badge(c.status)}</div><div class="val">${esc(c.value)}</div><div class="sh">${esc(c.note || "")}</div></div>`).join("")}</div></div>
+      <div class="panel"><h2>Verdict</h2><div class="verdict">${dirText(K.verdict || "")}</div><div class="row legend">${Object.keys(STATUS).map(k => badge(k)).join("")}<span>Marks of the numbers. Point at one for its meaning.</span></div></div></div>
+    <h2 class="sec">Analysis</h2>${!sysHW && K.hardware ? `<div class="panel hw" id="khw"></div>` : ""}<div class="row tabs" id="ktabs" style="margin-top:0"></div><div id="kview"></div>${sources(K.sources)}`;
+  if (onBack) $("#back", root).onclick = onBack;
+  /* the steps show on the map of the system page, or on the map of the kernel when it is alone */
+  const HW = sysHW || (K.hardware ? hwMap($("#khw", root), [].concat(K.hardware)[0]) : null);
+  const TABS = [["steps", "Structure and cost"], ["example", "Worked example"], ["roofline", "Roofline"], ["levers", "Levers"]];
+  let tab = "steps";
+  function draw() {
+    $("#ktabs", root).innerHTML = TABS.map(([id, n]) => `<button data-t="${id}" class="${tab === id ? "on" : ""}">${n}</button>`).join("");
+    $("#ktabs", root).querySelectorAll("button").forEach(b => b.onclick = () => { tab = b.dataset.t; stop(); draw(); });
+    const v = $("#kview", root); v.className = "fade"; void v.offsetWidth; ({ steps, example, roofline: roof, levers })[tab](v);
+  }
+  function stop() { st.playing = false; clearTimeout(timer); }
+  /* the small example of one step: the tensors before, the action, the tensors after. example = {in: [{name, at, values}], op, out: [...]} */
+  function demo(s) {
+    const e = s.example; if (!e) return "";
+    const row = (t, cls) => `<div class="exrow ${cls}"><span class="exn">${esc(t.name)}<small>${esc(t.at || "")}</small></span>${t.values.map((x, i) => `<span class="cell" style="animation-delay:${0.25 + 0.18 * i}s${t.mark && t.mark.includes(i) ? ";border-color:var(--pink);color:var(--pink)" : ""}">${esc(x)}</span>`).join("")}</div>`;
+    return `<div class="ex"><h2>Small example: ${e.out[0].values.length} elements</h2>${e.in.map(t => row(t, "")).join("")}<div class="exop c-${s.class}" style="background:none">↓ ${esc(e.op || "")}</div>${e.out.map(t => row(t, "out" + (s.class === "memory" ? " move" : ""))).join("")}</div>`;
+  }
+  function steps(v) {
+    const path = K.paths.find(p => p.id === st.path), S = path.steps, lanes = path.lanes || K.lanes;
+    st.step = Math.min(st.step, S.length - 1);
+    const W = 760, rowH = 58, top = 64, H = top + S.length * rowH + 16, lx = i => 200 + (i + 0.5) * (W - 215) / lanes.length;
+    const tmax = Math.max(...S.map(s => s.time_us || 0), 1e-12), bmax = Math.max(...S.map(s => s.bytes || 0), 1e-12);
+    let g = `<svg class="lanes" viewBox="0 0 ${W} ${H}">`;
+    lanes.forEach((l, i) => { g += `<rect x="${lx(i) - (W - 215) / lanes.length / 2 + 6}" y="8" width="${(W - 215) / lanes.length - 12}" height="${H - 16}" rx="12" fill="rgba(255,255,255,.03)" stroke="rgba(124,134,238,.28)"/>
+      <text class="lbl" x="${lx(i)}" y="30" text-anchor="middle" style="font-weight:600">${esc(l.name)}</text><text x="${lx(i)}" y="47" text-anchor="middle">${esc(l.note || "")}</text>`; });
+    S.forEach((s, i) => {
+      const y = top + i * rowH + rowH / 2, a = lanes.findIndex(l => l.id === s.from), b = lanes.findIndex(l => l.id === (s.to || s.from));
+      const col = { memory: "#a5f04a", compute: "#78d2f5", communication: "#f5b476", control: "#8a8fa3" }[s.class] || "#7c86ee";
+      g += `<g class="step-row ${i === st.step ? "sel" : ""}" data-i="${i}"><rect class="hit" x="4" y="${y - rowH / 2 + 2}" width="${W - 8}" height="${rowH - 4}" rx="8"/>
+        <text class="lbl" x="14" y="${y - 3}" style="font-weight:600">${i + 1}. ${esc(s.name)}</text><text x="14" y="${y + 14}">${s.bytes ? fmt(s.bytes, "B") : ""}${s.bytes && s.ops ? " · " : ""}${s.ops ? fmt(s.ops) + " " + esc(s.ops_unit || "ops") : ""}</text>`;
+      if (a !== b && a >= 0 && b >= 0) { const dir = b > a ? 1 : -1, x1 = lx(a) + 26 * dir, x2 = lx(b) - 26 * dir, w = 2 + 3 * Math.sqrt((s.bytes || 0) / bmax);
+        g += `<line x1="${x1}" y1="${y}" x2="${x2 - 13 * dir}" y2="${y}" stroke="${col}" stroke-width="${w}" opacity=".55"/><path d="M${x2} ${y} l${-15 * dir} -8 v16 z" fill="${col}"/>
+          <circle cx="${lx(a)}" cy="${y}" r="7" fill="none" stroke="${col}" stroke-width="2"/><circle class="token" id="tok${i}" cx="${x1}" cy="${y}" r="6" opacity="0" data-x1="${x1}" data-x2="${x2}"/>`; }
+      else if (a >= 0) g += `<rect x="${lx(a) - 54}" y="${y - 15}" width="108" height="30" rx="8" fill="${col}" fill-opacity=".15" stroke="${col}" stroke-width="1.6"/><text class="lbl" x="${lx(a)}" y="${y + 4}" text-anchor="middle" style="fill:${col}">${esc(s.short || s.class)}</text>`;
+      g += `</g>`;
+    });
+    g += `</svg>`;
+    v.innerHTML = `<div class="panel"><div class="row" style="justify-content:space-between"><div class="row" id="psel">${K.paths.map(p => `<button class="small ${p.id === st.path ? "on" : ""}" data-p="${p.id}">${esc(p.name)}</button>`).join("")}</div>
+      <button class="small" id="kplay">▶ Play the steps</button></div></div>
+      <div class="ksplit"><div class="panel">${g}<p class="note" style="margin:8px 0 0">One row is one step. An arrow moves data between two places. A box is arithmetic in one place. ${esc(path.note || "")}</p></div><div class="panel" id="sdet"></div></div>
+      <div class="panel sect"><h2>Where the predicted time of one call goes</h2><div class="stack" id="kstack"></div><div class="row stacklegend" id="klegend"></div></div>`;
+    v.querySelectorAll("#psel button").forEach(b => b.onclick = () => { st.path = b.dataset.p; st.step = 0; stop(); steps(v); });
+    v.querySelectorAll(".step-row").forEach(r => r.onclick = () => { stop(); st.step = +r.dataset.i; steps(v); });
+    const d = $("#sdet", v), s = S[st.step], hid = id => { const l = lanes.find(l => l.id === id); return l ? l.hw || l.id : id; };
+    // the route of a step: its lane `from`, the nodes of `via`, its lane `to`. The label gives the bytes or the operations of the step
+    const moves = s.to && s.to !== s.from, route = [s.from, ...(moves ? s.via || [] : []), moves ? s.to : null].filter(Boolean).map(hid);
+    if (HW) HW({ nodes: route, path: moves ? route : null, cls: s.class,
+      label: `${st.step + 1}. ${s.name}${s.bytes ? ` · ${fmt(s.bytes, "B")} ${s.dtype || ""}` : ""}${s.ops ? ` · ${fmt(s.ops)} ${s.ops_unit || "ops"}` : ""}` });
+    d.innerHTML = `<h2>Step ${st.step + 1} of ${S.length}</h2><h3>${esc(s.name)}</h3><div class="row" style="margin:8px 0"><span class="cls c-${s.class}">${esc(s.class)}</span>
+      ${s.from ? `<span class="chip">${esc((lanes.find(l => l.id === s.from) || {}).name)}${s.to && s.to !== s.from ? " → " + esc((lanes.find(l => l.id === s.to) || {}).name) : ""}</span>` : ""}${s.inferred ? `<span class="badge s-fitted">inferred</span>` : ""}</div>
+      <div class="cards">${s.ops ? `<div class="card"><div class="k">Operations</div><div class="val">${fmt(s.ops)}</div><div class="sh">${esc(s.ops_unit || "")}</div></div>` : ""}
+      ${s.bytes ? `<div class="card"><div class="k">Bytes moved</div><div class="val">${fmt(s.bytes, "B")}</div><div class="sh">${esc(s.dtype || "")} ${esc(s.shape || "")}</div></div>` : ""}
+      ${s.time_us !== undefined || s.time_note ? `<div class="card"><div class="k"><span>Time</span>${s.time_us !== undefined ? badge(s.time_status) : ""}</div><div class="val">${s.time_us !== undefined ? fmt(s.time_us, "µs") : "–"}</div><div class="sh">${esc(s.time_note || "")}</div></div>` : ""}</div>
+      ${s.code ? `<pre>${esc(s.code)}</pre>` : ""}${demo(s)}${s.what ? `<p>${esc(s.what)}</p>` : ""}${s.why ? `<p class="note"><b>Why.</b> ${esc(s.why)}</p>` : ""}
+      <h2 style="margin-top:16px">Cost of the call up to this step</h2><div class="sofar">${[["Bytes moved", "bytes", "B", "var(--lime)"], ["Operations", "ops", "", "var(--cyan)"], ["Time", "time_us", "µs", "var(--pink)"]].map(([lab, key, unit, col]) => {
+        const all = S.reduce((a, x) => a + (x[key] || 0), 0), now = S.slice(0, st.step + 1).reduce((a, x) => a + (x[key] || 0), 0);
+        return all ? `<span>${lab}</span><div class="mini"><i data-w="${100 * now / all}" style="background:${col}"></i></div><span class="mono" style="text-align:right">${fmt(now, unit)}</span>` : ""; }).join("")}</div>`;
+    requestAnimationFrame(() => d.querySelectorAll(".sofar i").forEach(i => i.style.width = i.dataset.w + "%"));
+    d.className = "panel fade";
+    const ks = $("#kstack", v), ttot = S.reduce((a, x) => a + (x.time_us || 0), 0);
+    if (!ttot) ks.parentElement.innerHTML = `<h2>Where the predicted time of one call goes</h2><p class="note">This path has no time in the analysis.</p>`; else {
+    S.forEach((x, i) => { const col = { memory: "#a5f04a", compute: "#78d2f5", communication: "#f5b476", control: "#8a8fa3" }[x.class]; const e = el("div", { class: "seg" + (i === st.step ? " sel" : ""), style: `flex-grow:0;background:${col}` });
+      e.onmousemove = ev => showTip(ev, `<b>${esc(x.name)}</b><br>${fmt(x.time_us, "µs")} (${pct(x.time_us || 0, ttot)})`); e.onmouseleave = hideTip; e.onclick = () => { st.step = i; steps(v); };
+      ks.appendChild(e); requestAnimationFrame(() => e.style.flexGrow = x.time_us || 0); });
+    $("#klegend", v).innerHTML = ["memory", "compute", "communication", "control"].filter(c => S.some(x => x.class === c)).map(c => `<span><span class="cls c-${c}">${c}</span> ${pct(S.filter(x => x.class === c).reduce((a, x) => a + (x.time_us || 0), 0), ttot)}</span>`).join("") + `<span style="margin-left:auto">total <b class="mono">${fmt(ttot, "µs")}</b></span>`; }
+    const tok = $("#tok" + st.step, v);
+    if (tok) { tok.setAttribute("opacity", 1); tok.animate([{ cx: tok.dataset.x1 }, { cx: tok.dataset.x2 }], { duration: 900, iterations: st.playing ? 1 : Infinity, easing: "ease-in-out" }); }
+    $("#kplay", v).textContent = st.playing ? "■ Stop" : "▶ Play the steps";
+    $("#kplay", v).onclick = () => { if (st.playing) { stop(); steps(v); return; } st.playing = true; st.step = 0; run(); };
+    function run() { steps(v); const cur = S[st.step]; timer = setTimeout(() => { if (!st.playing) return; if (st.step >= S.length - 1) { st.playing = false; steps(v); return; } st.step++; run(); }, 900 + 2200 * (cur.time_us || 0) / tmax); }
+  }
+  function example(v) {
+    const E = K.example; if (!E) { v.innerHTML = `<div class="panel"><p class="note">No worked example is in the analysis.</p></div>`; return; }
+    v.innerHTML = `<div class="panel"><h2>Symbols</h2><table><tr><th>Symbol</th><th>Meaning</th><th>Type</th><th>Shape or value</th></tr>${(K.symbols || []).map(s => `<tr><td class="mono"><b>${esc(s.symbol)}</b></td><td>${esc(s.meaning)}</td><td class="mono">${esc(s.type)}</td><td class="mono">${esc(s.shape)}</td></tr>`).join("")}</table>
+      ${(K.equations || []).map(e => `<div class="sect"><h2>${esc(e.name)}</h2><pre>${esc(e.code)}</pre></div>`).join("")}</div>
+      <div class="panel sect"><h2>${esc(E.title || "Worked example")}</h2><p class="note">${esc(E.note || "")}</p><table><tr>${E.columns.map(c => `<th class="n">${esc(c)}</th>`).join("")}</tr>${E.rows.map(r => `<tr>${r.map(c => `<td class="n">${esc(c)}</td>`).join("")}</tr>`).join("")}</table>
+      ${(E.findings || []).length ? `<ul>${E.findings.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}</div>`;
+  }
+  function roof(v) {
+    v.innerHTML = `<div class="panel"><h2>Roofline</h2><div id="krf"></div></div>${K.variants ? `<div class="panel sect"><h2>${esc(K.variants.title)}</h2><p class="note">${esc(K.variants.note || "")}</p>
+      <table><tr><th>Variant</th><th class="n">Nodes</th><th class="n">Bytes</th><th class="n">Share</th></tr>${K.variants.rows.map(r => `<tr><td><span class="bar" style="width:${160 * r.bytes / Math.max(K.variants.rows.reduce((a, x) => a + x.bytes, 0), 1e-12)}px"></span>${esc(r.name)}</td><td class="n">${fmt(r.nodes)}</td><td class="n">${fmt(r.bytes, "B")}</td><td class="n">${pct(r.bytes, K.variants.rows.reduce((a, x) => a + x.bytes, 0))}</td></tr>`).join("")}</table></div>` : ""}`;
+    if (K.roofline) roofline($("#krf", v), K.roofline, K.roofline.points.map((p, i) => ({ ...p, color: PALETTE[(i + 4) % PALETTE.length], weight: p.weight || 1 })), { sel: 0 });
+    else $("#krf", v).innerHTML = `<p class="note">The analysis has no machine numbers, thus no roofline.</p>`;
+  }
+  /* the links of a lever: each step of `steps`, on the path that holds it (the selected path first), in Structure and cost */
+  function linksOf(it) {
+    return (it.steps || []).map(name => {
+      const ps = [K.paths.find(p => p.id === st.path), ...K.paths], p = ps.find(x => x && x.steps.some(s => s.name === name));
+      return p && { label: name, tip: `open the step on the path ${p.name}`, go: () => {
+        st.path = p.id; st.step = p.steps.findIndex(s => s.name === name); stop(); tab = "steps"; draw();
+        scrollTo({ top: $("#ktabs", root).getBoundingClientRect().top + scrollY - 10, behavior: "smooth" }); } };
+    }).filter(Boolean);
+  }
+  function levers(v) {
+    const L = K.levers || [];
+    v.innerHTML = `<div class="panel"><h2>The directions on the roofline</h2><div class="note" style="margin-bottom:6px">Select a lever. The dot is ${K.roofline && K.roofline.points.length ? esc(K.roofline.points[0].name) : "the operator"}.</div><div id="kdpan"></div></div>
+      <div class="panel sect"><h2>Levers, from cheap to expensive</h2>${leverTable(L, linksOf)}</div>${(K.open || []).length ? `<div class="panel sect"><h2>Still open</h2><ul>${K.open.map(o => `<li>${dirText(o)}</li>`).join("")}</ul></div>` : ""}`;
+    const rf = K.roofline || null, pt = rf && rf.points.length ? rf.points[0] : null;
+    const show = dirPanel($("#kdpan", v), rf, () => pt, linksOf), state = { item: L.find(l => l.direction !== undefined) || L[0] || null, gap: false };
+    wirePicks(v, "tr.lev", L, false, show, state, HW); wireGo(v, tr => L[+tr.dataset.i], linksOf);
+    const first = v.querySelector(`tr.lev[data-i="${L.indexOf(state.item)}"]`); if (first) first.classList.add("on");
+    show(state.item, false);
+  }
+  draw();
+}
+
+document.title = DATA.title || "AI report";
+(DATA.kind === "kernel" ? kernelView : systemView)(DATA, document.getElementById("app"));
+</script>
+</body>
+</html>

@@ -1,0 +1,363 @@
+{
+  "title": "Qwen3.5-2B on vLLM: where the GPU time goes as the context grows",
+  "subtitle": "The detailed analysis of the context length report. It explains why TTFT and TPOT grow at three operating points: a decode step at 1K and at 254K tokens of context, and the prefill of a 254K prompt. The Sweep tab shows the trend between them. vLLM v0.35.0 on one RTX 4090, measured on 2026-12-18.",
+  "specs": [
+    {
+      "title": "Model",
+      "rows": [
+        [
+          "Name",
+          "Qwen/Qwen3.5-2B, revision 15852e8c"
+        ],
+        [
+          "Layers",
+          "24: 6 full attention, 18 Gated DeltaNet"
+        ],
+        [
+          "Precision",
+          "bfloat16 weights and KV cache"
+        ],
+        [
+          "Weights read per step",
+          "3.76 GB, of which the unembed matrix is 1.02 GB"
+        ],
+        [
+          "KV per token of context",
+          "12,288 bytes (6 layers x 2 heads x 256 x 2 x 2 bytes)"
+        ],
+        [
+          "Maximum context",
+          "262,144 tokens"
+        ]
+      ]
+    },
+    {
+      "title": "Hardware",
+      "rows": [
+        [
+          "GPU",
+          "RTX 4090, 24,564 MiB, 450 W limit"
+        ],
+        [
+          "Compute roof",
+          "168.4 TFLOPS bfloat16, measured"
+        ],
+        [
+          "Memory roof",
+          "955 GB/s, measured"
+        ],
+        [
+          "Host",
+          "Ryzen 9 9950X, PCIe to the GPU"
+        ],
+        [
+          "Engine",
+          "vLLM v0.35.0, CUDA graphs on, step budget 2,048 tokens"
+        ]
+      ]
+    }
+  ],
+  "profile": {
+    "platform": "RTX 4090 (GPU 1), driver 580.196.07, CUDA 13.0, no other process on the GPU",
+    "instruments": [
+      {
+        "gives": "TTFT, TPOT, request latency",
+        "instrument": "vllm bench serve, 20 requests per length after 5 warm-up requests",
+        "kind": "device"
+      },
+      {
+        "gives": "KV pool use, running and waiting requests",
+        "instrument": "/metrics of the server, 4 samples per second",
+        "kind": "device"
+      },
+      {
+        "gives": "GPU time per kernel, prefill and decode",
+        "instrument": "Nsight Systems 2024.5.1 with --cuda-graph-trace=node, 1 request per length",
+        "kind": "device",
+        "limit": "The time of the weight matrices is one sum. The report divides it between the blocks by their weight bytes (fitted)."
+      },
+      {
+        "gives": "FLOP and bytes per block",
+        "instrument": "the cost model of topics/inference_basics/src/cost.py and config.json of the model",
+        "kind": "plan"
+      }
+    ]
+  },
+  "hardware": {
+    "name": "one RTX 4090 in a workstation",
+    "chips": [
+      {
+        "id": "host",
+        "name": "Host"
+      },
+      {
+        "id": "card",
+        "name": "RTX 4090"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "cpu",
+        "kind": "processor",
+        "name": "Ryzen 9 9950X",
+        "note": "API server, scheduler",
+        "chip": "host"
+      },
+      {
+        "id": "dram",
+        "kind": "memory",
+        "name": "Host DRAM",
+        "note": "requests, tokens",
+        "chip": "host"
+      },
+      {
+        "id": "gpu",
+        "kind": "processor",
+        "name": "128 SMs",
+        "note": "168 TFLOPS bfloat16",
+        "chip": "card"
+      },
+      {
+        "id": "vram",
+        "kind": "memory",
+        "name": "GDDR6X",
+        "note": "24 GiB, 955 GB/s",
+        "chip": "card"
+      }
+    ],
+    "edges": [
+      {
+        "from": "cpu",
+        "to": "dram",
+        "kind": "memory",
+        "note": "host memory"
+      },
+      {
+        "from": "gpu",
+        "to": "vram",
+        "kind": "memory",
+        "note": "955 GB/s, measured"
+      },
+      {
+        "from": "cpu",
+        "to": "gpu",
+        "kind": "communication",
+        "note": "PCIe: token ids in, token ids out, one launch of a CUDA graph per step"
+      }
+    ]
+  },
+  "block_notes": {
+    "Full-attention mixers": "The only block that grows with the context. Decode: 0.14 ms at 1K, 3.71 ms at 254K. Prefill at 254K: 13.54 s of attention kernels, 71 % of the kernel time.",
+    "Gated DeltaNet mixers": "18 layers with a fixed state of 16 x 128 x 128 numbers each. Their own kernels take 0.09 ms of a decode step at 1K, 0.12 ms at 254K, and 0.43 s of the prefill at 254K.",
+    "Unembed": "Runs after the CUDA graph of each decode step, at the memory roof: 1.02 GB in 1.06 ms. The prefill computes it for the last token only.",
+    "Other kernels": "Activations, rotary positions, the sampler, and the copies of the step."
+  },
+  "edges_note": "Each layer adds its output to the residual stream. The blocks show the 24 layers by kind, not in their order of 3 Gated DeltaNet layers then 1 full-attention layer.",
+  "gaps": [
+    {
+      "class": "Attention read above its floor",
+      "angle": "memory",
+      "direction": [
+        5,
+        3
+      ],
+      "evidence": "3.71 ms of kernel time for 3.20 GB of keys and values, against 3.35 ms at 955 GB/s",
+      "size": "0.36 ms per step",
+      "point": "decode_254k"
+    },
+    {
+      "class": "Weight matrices above their floor",
+      "angle": "memory",
+      "direction": [
+        5
+      ],
+      "evidence": "3.23 ms for 2.75 GB of layer weights, against 2.88 ms at 955 GB/s",
+      "size": "0.35 ms per step",
+      "point": [
+        "decode_1k",
+        "decode_254k"
+      ]
+    },
+    {
+      "class": "A prefill chunk in the decode step",
+      "angle": "control",
+      "direction": [
+        9,
+        8
+      ],
+      "evidence": "With 6 prompts of 260,096 tokens at once, each running reply waited for the prefill chunk of 1,728 tokens of the next prompt in each step: a TPOT of 166.9 ms",
+      "size": "+159 ms per token under that load",
+      "point": "decode_254k"
+    },
+    {
+      "class": "Prefill attention below the compute roof",
+      "angle": "compute",
+      "direction": [
+        4
+      ],
+      "point": "prefill_254k",
+      "evidence": "13.54 s for 1,663 TFLOP of scores and weighted sums, against 9.87 s at 168.4 TFLOPS. Each step has 1,728 queries against up to 260,000 keys.",
+      "size": "3.67 s",
+      "blocks": [
+        "Full-attention mixers"
+      ]
+    },
+    {
+      "class": "Prefill matrices below the compute roof",
+      "angle": "compute",
+      "direction": [
+        4
+      ],
+      "point": "prefill_254k",
+      "evidence": "4.67 s for 714 TFLOP of layer matrices, against 4.24 s at 168.4 TFLOPS",
+      "size": "0.43 s",
+      "blocks": [
+        "MLPs",
+        "Gated DeltaNet mixers"
+      ]
+    },
+    {
+      "class": "Time outside the GPU kernels",
+      "angle": "control",
+      "direction": [
+        8,
+        9
+      ],
+      "point": "prefill_254k",
+      "evidence": "TTFT 19.80 s against 19.10 s of prefill kernel time. The tokenizer, the HTTP path and the scheduler are in this part (inferred, not traced).",
+      "size": "0.70 s"
+    }
+  ],
+  "levers": [
+    {
+      "name": "Weights in 8 bits",
+      "direction": [
+        3,
+        1
+      ],
+      "level": "Model",
+      "angle": "memory",
+      "acts_on": "MLPs, mixers, unembed",
+      "bound": "1.84x at 1K (f = 0.91), 1.35x at 254K (f = 0.52), with the weight time halved",
+      "gain": "8.2 to about 6.1 ms per token at 254K, 4.7 to about 2.6 ms of kernel time at 1K (predicted)",
+      "cost": "A quantized checkpoint and its kernels",
+      "check": "A parity record of the replies, then the retrieval check",
+      "status": "predicted",
+      "blocks": [
+        "MLPs",
+        "Gated DeltaNet mixers",
+        "Unembed"
+      ],
+      "point": [
+        "decode_1k",
+        "decode_254k"
+      ]
+    },
+    {
+      "name": "A KV cache in 8 bits (--kv-cache-dtype fp8)",
+      "direction": [
+        3,
+        6
+      ],
+      "level": "Runtime",
+      "angle": "memory",
+      "acts_on": "Full-attention mixers",
+      "bound": "1.29x at most (f = 0.45, halved)",
+      "gain": "8.2 to about 6.4 ms per token, and about twice the requests that fit (predicted)",
+      "cost": "One flag. A scale per tensor of the keys and the values.",
+      "check": "The retrieval check of this study and a parity record of the replies",
+      "status": "predicted",
+      "blocks": [
+        "Full-attention mixers"
+      ],
+      "point": "decode_254k"
+    },
+    {
+      "name": "Keep long prefills out of the decode steps",
+      "direction": [
+        9,
+        8
+      ],
+      "level": "System",
+      "angle": "control",
+      "acts_on": "the step schedule under load",
+      "bound": "the TPOT of one request alone, 8.2 ms, instead of 167 ms",
+      "gain": "Under the load step: 167 to about 8 ms per token for the running replies (predicted)",
+      "cost": "A queue in front of the server, a second server for prefill, or a limit on the requests in prefill",
+      "check": "The load step of the sweep, with the TPOT of each request",
+      "status": "predicted",
+      "point": "decode_254k"
+    },
+    {
+      "name": "Larger prefill steps (--max-num-batched-tokens)",
+      "direction": [
+        4
+      ],
+      "level": "Runtime",
+      "angle": "compute",
+      "point": "prefill_254k",
+      "acts_on": "Full-attention mixers",
+      "bound": "1.24x at most, with the attention at its floor of 9.87 s",
+      "gain": "At 0.84 of the roof, as one call without steps in the attention study: attention 13.54 to about 11.75 s, TTFT 19.8 to about 18.0 s (predicted)",
+      "cost": "One flag. Each step with a prefill chunk takes longer for the running replies.",
+      "check": "The TTFT and the attention time of the 260,096 point",
+      "status": "predicted",
+      "blocks": [
+        "Full-attention mixers"
+      ]
+    },
+    {
+      "name": "Prefix caching (on by default)",
+      "direction": [
+        7
+      ],
+      "level": "Runtime",
+      "angle": "compute",
+      "point": "prefill_254k",
+      "acts_on": "all blocks of the prefill",
+      "bound": "the whole prefill when the full prompt repeats",
+      "gain": "The TTFT falls to the time of the new tokens (predicted)",
+      "cost": "Only for a shared prefix, such as one document with several questions",
+      "check": "A second request with the same prefix: the cached prompt tokens in /metrics",
+      "status": "predicted"
+    }
+  ],
+  "open": [
+    "The GPU time of the 18 Gated DeltaNet layers in the prefill: 0.43 s at 254K, not divided by kernel.",
+    "The energy per token: the board power was sampled, but not turned into joules per token.",
+    "The peak of the KV pool is up to 6 blocks below the formula at 1K and 2K, and up to 3 blocks above it from 4K on. The cause was not traced.",
+    "The same sweep on llama.cpp.",
+    "The 0.70 s between the TTFT and the prefill kernel time at 254K. The cause is not traced."
+  ],
+  "sources": [
+    "Times: topics/context_length/doc/records/profiles/20261218_vllm_context_sweep/results.json (TTFT, TPOT and the kernel split of each length)",
+    "Kernel split: engines/vllm/src/kernel_split.py on the reports of engines/vllm/src/context_profile.py (raw, not tracked)",
+    "Machine numbers: topics/gemm/doc/gemm.md (the measured roofs) and topics/attention/src/cost.py",
+    "Counts: topics/inference_basics/src/cost.py with the config of the model",
+    "Built with: uv run python -m topics.context_length.src.system_analysis --results topics/context_length/doc/records/profiles/20261218_vllm_context_sweep/results.json --text doc/progress/context_length/analysis_text.json --out doc/progress/context_length/analysis.json"
+  ],
+  "points": [
+    {
+      "id": "decode_1k",
+      "name": "Decode, 1K",
+      "x": 1024,
+      "note": "One decode step makes one output token. Here the context is 1,152 tokens: 1,024 prompt tokens and 128 output tokens, the middle of the reply.",
+      "verdict": "Each output token at 1K is limited by memory. The step reads 3.76 GB of weights, and the weight kernels take 4.29 of its 4.71 ms. Fewer weight bytes (③), such as weights in 8 bits, is the first lever."
+    },
+    {
+      "id": "decode_254k",
+      "name": "Decode, 254K",
+      "x": 260096,
+      "default": true,
+      "note": "One decode step near the maximum context: 260,096 prompt tokens and 128 output tokens.",
+      "verdict": "Each output token near the maximum context is limited by memory. The step reads 3.76 GB of weights and 3.20 GB of KV cache, and the attention read takes 45 % of the step. Fewer bytes (③) in the weights and in the KV cache are the first levers."
+    },
+    {
+      "id": "prefill_254k",
+      "name": "Prefill, 254K",
+      "x": 260096,
+      "note": "The prefill is the pass over the whole prompt before the first output token. Here it covers 260,096 prompt tokens, in 151 steps of 1,728 tokens.",
+      "verdict": "The wait for the first token of a 254K prompt is limited by compute. Attention takes 13.54 s of the 19.10 s of kernel time, at 0.73 of the compute roof. A better use of the compute units in attention (④) is the first lever, then less work (⑦) when a prefix repeats."
+    }
+  ]
+}

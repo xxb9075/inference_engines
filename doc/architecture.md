@@ -1,6 +1,6 @@
 # inference_engines - A workbench for the study of LLM inference engines
 
-**Last Updated**: 2026-12-14
+**Last Updated**: 2026-12-18
 
 This repository is one person's workbench for LLM inference engines. The subject is the path from a model and a stream of requests to tokens at low cost. Four open-source engines are the worked examples: vLLM, SGLang, llama.cpp, and DeepInfer. The repository has three uses.
 
@@ -115,7 +115,7 @@ inference_engines/
 ├── README.md               # external entry point
 ├── pyproject.toml          # root uv application: dev tools and tool configuration
 ├── uv.lock, .python-version
-├── doc/                    # architecture.md, todo.md, implementation/ (git workflow, models), walkthrough/ (the steps of each todo section, gitignored), progress/ (the slides of each finished task), and the writing rules for all notes
+├── doc/                    # architecture.md, todo.md, implementation/ (git workflow, models), walkthrough/ (the steps of each todo section, gitignored), progress/ (one folder per group of tasks: the slides of each finished task, and the report for the team of a measured task), and the writing rules for all notes
 ├── engines/                # one directory per engine: {engine}/ (submodule), env/, doc/, src/, test/
 ├── topics/                 # one directory per technique, nested by family: doc/ (the one note, figures, records), src/, test/
 ├── models/                 # catalog.toml (each model at a pinned revision) and src/fetch.py; the weights stay in the HF cache
@@ -152,7 +152,7 @@ The root project gives one Python environment to the code of all topics and to a
 
 ### Project documentation (`doc/`)
 
-`doc/` holds what is about the repository and not about a subject. That is this design document, the plan in [todo.md](todo.md), the slides of each finished task in `progress/`, the writing rules and note skeletons in [CLAUDE.md](CLAUDE.md), and the implementation documents in `implementation/`: how the repository itself works and runs ([git_workflow.md](implementation/git_workflow.md), [models.md](implementation/models.md)). It is separate so that a rule or a decision has one place.
+`doc/` holds what is about the repository and not about a subject. That is this design document, the plan in [todo.md](todo.md), the slides of each finished task and the report for the team of a measured task in `progress/`, one folder per group of tasks, the writing rules and note skeletons in [CLAUDE.md](CLAUDE.md), and the implementation documents in `implementation/`: how the repository itself works and runs ([git_workflow.md](implementation/git_workflow.md), [models.md](implementation/models.md)). It is separate so that a rule or a decision has one place.
 
 ### Agent skills (`.claude/skills/`, local)
 

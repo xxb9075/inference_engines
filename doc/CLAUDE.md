@@ -11,7 +11,7 @@ This file defines the structure and the writing rules for every note and documen
 │   ├── architecture.md       # the sole design document: scope, modules, every decision and its reason
 │   ├── implementation/       # implementation documents: how one part of the repository itself works and runs (git_workflow.md, models.md)
 │   ├── walkthrough/          # walkthroughs: the steps to work through one section of todo.md (vllm_bringup.md), gitignored
-│   ├── progress/             # the slides of the video of each finished task ({slug}_slides.pdf)
+│   ├── progress/{group}/     # one folder per group of tasks that the author names: the slides of the video of each finished task ({slug}_slides.pdf). A measured task has its own folder {slug}/ for the report for the team and its PDF
 │   └── todo.md               # the learning plan and its status
 ├── engines/{engine}/doc/     # the notes of one engine
 │   ├── architecture.md       # engine architecture: the map of one request, the usage, the modules
@@ -379,19 +379,14 @@ A walkthrough teaches one or more notes, and it can have a video. The note, the 
 | the learning plan: active tasks and their status | the author, an agent at the start of a session | each work session |
 
 ```markdown
-# Planned
+# Learning plan
 ## [Stage]
 ### [Master topic or layer]
 #### [Master topic] (`home`)
+- [√] Finished task (YYYY-MM-DD)
 - [ ] Planned task
 - **[Sub-topic]** (`home`)
   - [~] In-progress task
-
-# Landed
-## [Stage]                 # the same headings as in Planned
-### [Master topic or layer]
-#### [Master topic] (`home`)
-- [√] Completed task (YYYY-MM-DD)
 ```
 
 **Writing style**
@@ -399,4 +394,4 @@ A walkthrough teaches one or more notes, and it can have a video. The note, the 
 - **One line per task**, starting with an imperative verb: "Trace the block allocation of the KV cache in vLLM".
 - **One task, one artefact.** A task is one step of the learning cycle for one topic or one engine, and it ends in a note or a part of the topic note, a figure, a script with its test, a record, or a branch of a fork. A note is a product here, so a task to write one is valid. No AI review, housekeeping (README, CLAUDE.md), or coordination tasks.
 - **No explanations.** Details belong in the note. Link to it when needed.
-- **Move, do not delete.** A finished task moves to *Landed* with its date, under the same stage, master topic, and sub-topic as in *Planned*. A heading that has no open task left leaves *Planned*.
+- **Mark in place, do not move or delete.** A finished task stays at its place in the plan and gets `[√]` and its date. The plan then shows the progress of each stage and each topic.
