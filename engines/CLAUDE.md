@@ -23,11 +23,11 @@ engines/{engine}/
 | `vllm` | `xxb9075/vllm` | `vllm-project/vllm` | `main` | Python, with CUDA and C++ in `csrc/` and Rust in `rust/` | Python 3.12 managed by uv, vLLM editable with the compiled extensions of its wheel, CLI `engines/vllm/env/.venv/bin/vllm` |
 | `sglang` | `xxb9075/sglang` | `sgl-project/sglang` | `main` | Python in `python/sglang/`, with Rust in `rust/` and `sgl-router/` | not built |
 | `llama.cpp` | `xxb9075/llama.cpp` | `ggml-org/llama.cpp` | `master` | C and C++ in `src/` and `ggml/`, built with CMake | CMake builds `env/build/cuda` and `env/build/cpu`, with the CUDA toolkit from pip in `env/.venv`. The Python of `env/.venv` runs the conversion scripts. CLI `engines/llama.cpp/env/build/cuda/bin/llama-server` |
-| `DeepInfer` | `xxb9075/DeepInfer` | `deepseek-ai/DeepInfer` | `main` | Python in `deepinfer/`, with C++ in `csrc/` | none. The hardware of this machine is not supported. |
+| `DeepInfer` | `xxb9075/DeepInfer` | `deepseek-ai/DeepInfer` | `main` | Python in `deepinfer/`, with C++ in `csrc/` | none. The hardware of the study machines is not supported. |
 
-`git submodule status` prints the pinned commit of each engine. `vllm` and `llama.cpp` have content today. Each has `doc/architecture.md` (the usage part), `src/`, and `test/`. What each engine is for is in `doc/architecture.md` (Core Modules, Engines).
+The environments in the table exist on the Linux workstation only (`doc/architecture.md`, decision 24). The MacBook Pro has no engine environment yet. `git submodule status` prints the pinned commit of each engine. `vllm` and `llama.cpp` have content today. Each has `doc/architecture.md` (the usage part), `src/`, and `test/`. What each engine is for is in `doc/architecture.md` (Core Modules, Engines).
 
-`DeepInfer/DeepInfer/vendor/` holds six nested submodules (FlashMLA, DeepGEMM, DeepEP, DeepSelect, and two Ascend variants). They are not initialized. Initialize one only when a note needs its code.
+`DeepInfer/DeepInfer/vendor/` holds six nested submodules (FlashMLA, DeepGEMM, DeepEP, DeepSelect, and two Ascend variants). A recursive clone (`--recurse-submodules`) initializes them. Use one only when a note needs its code.
 
 ## Rules
 
@@ -145,7 +145,7 @@ git submodule update engines/vllm/vllm        # back to the pin
 - **A compiled engine builds with CMake into `env/build/{variant}`**, one directory per configuration: `cuda` and `cpu` from `install.sh` are the builds that we measure, and `vscode` is the debug build of the editor. The parts of its toolchain that pip provides (e.g. the CUDA toolkit) go into `env/.venv`, so that the build does not depend on a system toolkit.
 - **Build again after a pin moves.** The compiled parts of an environment belong to one commit of the engine.
 - **Run by path, do not activate.** Call `engines/{engine}/env/.venv/bin/{cli}` or `engines/{engine}/env/build/{variant}/bin/{program}` from the repository root. The shell then keeps the root environment for `uv run`.
-- **Select the GPU explicitly** with `CUDA_VISIBLE_DEVICES`. GPU 0 drives the desktop. GPU 1 is free.
+- **Select the GPU explicitly** on the workstation with `CUDA_VISIBLE_DEVICES`. GPU 0 drives the desktop. GPU 1 is free.
 - **Stop a server when the task ends.** vLLM takes almost all memory of its GPU by default, so a server that stays up blocks the next run.
 
 ## Document reference

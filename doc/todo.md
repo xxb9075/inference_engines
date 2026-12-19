@@ -1,6 +1,6 @@
 # Learning plan
 
-The plan has two tracks: cloud inference with vLLM and on-device inference with llama.cpp. It has four stages: bring-up, the common foundations that are read in both engines, the cloud path, and the on-device path. The list nests: a stage, then a master topic, then its sub-topics. Stage 2 groups its master topics by the four layers of an inference stack: the engine, the server, model compression, and the model. Stage 3 and Stage 4 follow the [inference optimization roadmap](https://www.yuque.com/u41022237/xy0omf/gvrrfvrr72lzeyqw). Each task keeps its place in the plan. A finished task gets `[√]` and its date.
+The plan has two tracks: cloud inference with vLLM and on-device inference with llama.cpp. The Apple GPU of the MacBook Pro M5 is part of the on-device track. The plan has four stages: bring-up, the common foundations that are read in both engines, the cloud path, and the on-device path. The list nests: a stage, then a master topic, then its sub-topics. Stage 2 groups its master topics by the four layers of an inference stack: the engine, the server, model compression, and the model. Stage 3 and Stage 4 follow the [inference optimization roadmap](https://www.yuque.com/u41022237/xy0omf/gvrrfvrr72lzeyqw). Each task keeps its place in the plan. A finished task gets `[√]` and its date.
 
 Video sources: the [basic vLLM series](https://space.bilibili.com/3706982481528907/lists/8686810?type=season) (lessons B1 to B19) and the [advanced vLLM series](https://space.bilibili.com/3706982481528907/lists/9076999?type=season) (lessons A1 to A25). They were recorded from 2026-07 to 2026-11, before the vLLM pin. The code at the pin is the reference.
 
@@ -12,7 +12,7 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 - [√] Read the first digest of the original projects (`pull-upstream`) and pin vLLM, llama.cpp, and SGLang to their latest release tags (2026-12-08)
 - [√] Pin the models of the notes in `models/catalog.toml`, with the download script `models/src/fetch.py` (2026-12-08)
 
-## Stage 1: bring-up and structure of vLLM and llama.cpp
+## Stage 1: bring-up and structure of vLLM and llama.cpp, and bring-up of the Apple GPU
 
 ### vLLM (`engines/vllm/`)
 - **Bring-up and basic profiling**
@@ -38,6 +38,18 @@ Video sources: the [basic vLLM series](https://space.bilibili.com/37069824815289
 - **Structure** (`doc/architecture.md`)
   - [ ] Follow one request of `llama-server` through its slots, `llama_decode`, and the ggml graph
   - [ ] Map each topic family to its modules in `tools/server/`, `src/` (libllama), and `ggml/`
+
+### Apple GPU (`topics/apple_gpu_bringup/`)
+- **Toolchain and the Metal compute path**
+  - [ ] Map the Metal compute path on the M5: MSL source, library, pipeline state, command queue, command buffer, encoder, dispatch, and completion
+  - [ ] Write the theory: the Apple GPU execution model (SIMD group, threadgroup, threadgroup memory, unified memory) and the cost of gelu(A·X + B)
+  - [ ] Run gelu(A·X + B) from Swift with each way to load a kernel (source at run time, offline `.metallib`, binary archive, MPS and MPSGraph), with a test against numpy
+- **Measurement**
+  - [ ] Measure the time of each stage (compile, pipeline state, encode, commit to GPU start, GPU execution), cold and warm, and write the profile record
+  - [ ] Sweep the threadgroup size, and compare separate kernels with one fused kernel for a GEMV shape and a GEMM shape
+- **Metal 4**
+  - [ ] Port the harness to Metal 4 (command allocator, argument table, residency set, `MTL4Compiler`) and compare its stage times with Metal 3
+  - [ ] Compare a `simdgroup_matrix` GEMM with the tensor matmul of Metal Performance Primitives on the neural accelerators of the M5
 
 ## Stage 2: common foundations, each read in vLLM and in llama.cpp
 

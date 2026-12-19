@@ -102,8 +102,8 @@ When a doc walks through a computation (a model, a kernel, a signal pipeline), a
 ### Paths, code, and cross-references
 
 - Use `{workspaceFolder}` for the workspace root, and relative paths from the current doc (e.g. `../../../engines/vllm/doc/architecture.md` from the note of a top-level topic).
-- Link to other docs with relative paths, `[Architecture](../architecture.md)`, and to code with line numbers, `scheduler.py:123`. A citation of engine code gives the path from the submodule root, `engines/{engine}/{engine}/` (e.g. `vllm/v1/core/sched/scheduler.py:123`). The commit is in the header of the note. In a topic note, the heading `### [Engine]` says which submodule the paths below it start from.
-- Give every code block a language identifier (`python`, `cpp`, `bash`).
+- Link to other docs with relative paths, `[Architecture](../architecture.md)`, and to code with line numbers, `scheduler.py:123`. A citation of engine code gives the path from the submodule root, `engines/{engine}/{engine}/` (e.g. `vllm/v1/core/sched/scheduler.py:123`). The commit is in the header of the note. In a topic note, the heading `### [Engine]` says which submodule the paths below it start from. A citation of the macOS SDK gives the path from the SDK root (`xcrun --show-sdk-path`), e.g. `System/Library/Frameworks/Metal.framework/Headers/MTLDevice.h:123`, and the header `**SDK**` gives the version.
+- Give every code block a language identifier (`python`, `cpp`, `swift`, `metal`, `bash`).
 
 ## Document types
 
@@ -152,6 +152,7 @@ A topic has one note, and the file has the name of the topic (e.g. `topics/kv_ca
 **Last Updated**: YYYY-MM-DD
 **Status**: theory | read in {engines} | experiment
 **Commits**: `{engine}` at `<short sha>`          # one per engine that the note reads
+**SDK**: Xcode <version>, macOS SDK <version>       # when the note cites a platform SDK (e.g. Metal)
 
 [Intro, no heading: 1 to 2 paragraphs. The problem, the idea in one sentence, and what the note covers today.]
 
@@ -219,7 +220,7 @@ For a part of our own:
 
 | Purpose | Audience | Update |
 |---|---|---|
-| one engine as a whole, at the pinned commit: what it is made of and how we build and run it on the study machine | the author before work on that engine, a reader who compares two engines | when we study a new part of the engine, and a new check when its pin moves |
+| one engine as a whole, at the pinned commit: what it is made of and how we build and run it on a study machine | the author before work on that engine, a reader who compares two engines | when we study a new part of the engine, and a new check when its pin moves |
 
 An engine has one architecture note. It is the entry point of the engine and has the same shape as `doc/architecture.md` of this repository. It follows one request from the HTTP call to the token stream, names each module on the way, and links each module to its study note.
 
@@ -237,7 +238,7 @@ An engine has one architecture note. It is the entry point of the engine and has
 ## Structure
 [Tree: the top-level directories of the engine source, and our `env/`, `doc/`, `src/`, `test/`]
 
-## Usage                       # how we build and run the engine on the study machine
+## Usage                       # how we build and run the engine on a study machine
 ### Environment                # the build command and what it installs
 ### [Way to run]               # one per way (e.g. online serving, offline inference, benchmark): the command and what it prints
 ### Models tried               # table: model, date, what worked, what did not

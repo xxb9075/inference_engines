@@ -1,6 +1,6 @@
 ## Overview
 
-`topics/` holds one directory per technique of GenAI inference or per model architecture (e.g. KV cache, FlashAttention, linear attention). Topics nest: a family of techniques is a topic, and each member of the family is a sub-topic inside it. Every topic directory, at every level, has the same layout, and this file is the rule set for all of them. A topic directory has no `CLAUDE.md` of its own. The layout follows the project template: `doc/` for the one note and its figures, `src/` for our code, `test/` for our tests. `doc/todo.md` lists the planned topics.
+`topics/` holds one directory per technique of GenAI inference, per model architecture, or per hardware platform (e.g. KV cache, FlashAttention, the Apple GPU). Topics nest: a family of techniques is a topic, and each member of the family is a sub-topic inside it. Every topic directory, at every level, has the same layout, and this file is the rule set for all of them. A topic directory has no `CLAUDE.md` of its own. The layout follows the project template: `doc/` for the one note and its figures, `src/` for our code, `test/` for our tests. `doc/todo.md` lists the planned topics.
 
 ## Structure
 
@@ -20,7 +20,12 @@ The topics that exist:
 
 ```
 topics/
-└── kv_cache/        # what a decoder caches, and how much memory it needs
+├── inference_basics/  # what one generated token costs, and where TTFT, TPOT, and throughput come from
+├── kv_cache/          # what a decoder caches, and how much memory it needs
+├── attention/         # what full attention costs in prefill and in decode
+├── gemm/              # GEMM and GEMV on the roofline
+├── context_length/    # speed, memory, and replies from a short prompt to the maximum context
+└── codesign/          # how a model shape fits its hardware (Amazon Ergo on Trainium3)
 ```
 
 A topic directory holds `doc/`, `src/`, `test/`, and sub-topics. Nothing else. Only the note is required. Create each other entry when its first content exists.
@@ -31,7 +36,7 @@ In a path of this repository, `{topic}` stands for the path of a topic below `to
 
 ### What a topic is
 
-- **One technique, one directory, one note.** A topic is a technique that more than one engine implements, a technique that a paper defines, or a model architecture. The structure of one engine (its processes, its request path) is not a topic. It belongs to `engines/{engine}/`.
+- **One technique, one directory, one note.** A topic is a technique that more than one engine implements or that a paper defines. A model architecture is a topic, and so is a hardware platform with its toolchain (`doc/architecture.md`, decision 26). The structure of one engine (its processes, its request path) is not a topic. It belongs to `engines/{engine}/`.
 - **Split the topic, not the note.** When a variant has its own mechanism and its own papers, it gets its own topic (e.g. `linear_attention` is not a section of `flash_attention`). Link related topics in "Variants and trade-offs".
 - **A family is a topic with sub-topics.** Its note holds what the family shares: the problem, the baseline and its cost, and the map of the sub-topics. A sub-topic starts from that note and does not repeat it. The `## Implementation in Inference Engines` and `## Experiment` parts are usually in the sub-topics.
 - **Nest when a second member exists, not before.** Start a technique as a top-level topic. Move it below a family when the family has a second member. Two levels are the normal depth.
@@ -88,6 +93,8 @@ uv run ruff format . && uv run ruff check . --fix && uv run pyright
 ```
 
 Native code (C, C++, CUDA) is not planned. If a topic needs it, it follows the `setup-c-cpp` skill: clang-format and clang-tidy, with their configuration files in the `src/` of the topic.
+
+Code for the Apple GPU is Swift with Metal Shading Language kernels in the `src/` of its topic (`doc/architecture.md`, decision 17). The toolchain of Xcode builds it, and `swift format` formats it. Its test runs on macOS only and compares the GPU result with numpy.
 
 ## Document reference
 

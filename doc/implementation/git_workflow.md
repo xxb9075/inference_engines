@@ -25,7 +25,7 @@ flowchart LR
 | `engines/llama.cpp/llama.cpp` | `https://github.com/xxb9075/llama.cpp.git` | `https://github.com/ggml-org/llama.cpp.git` | `master` |
 | `engines/DeepInfer/DeepInfer` | `https://github.com/xxb9075/DeepInfer.git` | `https://github.com/deepseek-ai/DeepInfer.git` | `main` |
 
-- All remotes use HTTPS. Do not change a remote to SSH: the SSH key of this machine belongs to a different account.
+- All remotes use HTTPS. Do not change a remote to SSH: the SSH key of each study machine belongs to a different account.
 - The root pins a release tag of the original project, and the fork has that tag (`git push origin refs/tags/<tag>` in the submodule). A project without releases (DeepInfer) is pinned to a commit of its default branch that is also on the fork. A new clone can then check out every submodule.
 - A push of the root never pushes a submodule.
 - Manage a submodule only with the commands of git: `git submodule` to add, update, or remove one, and `git mv` to move one. Never edit `.gitmodules` by hand.
@@ -34,10 +34,16 @@ flowchart LR
 
 ### Identity and credentials
 
-- `~/.gitconfig` includes `~/.gitconfig-xxb9075` for each repository below `~/ai_study/`. That file sets `user.name xxb9075`, `user.email xxb9075@gmail.com`, and the GitHub username `xxb9075`. A repository outside `~/ai_study/` keeps the default identity of the machine.
-- A push uses a fine-grained personal access token of the account `xxb9075`. Give it the permission "Contents: read and write" on `inference_engines` and on the four forks.
+The default identity of each machine belongs to the work account. `~/.gitconfig` includes `~/.gitconfig-xxb9075` for this repository only. That file sets `user.name xxb9075`, `user.email xxb9075@gmail.com`, the GitHub username `xxb9075`, and the credential helper `store --file ~/.git-credentials-xxb9075`. The include also covers the submodules, because their git data is in `.git/modules/` of the repository.
+
+| Machine | Include in `~/.gitconfig` | Token in `~/.git-credentials-xxb9075` | `gh` |
+|---|---|---|---|
+| Linux workstation | `[includeIf "gitdir:~/ai_study/"]` | a fine-grained personal access token of `xxb9075` with "Contents: read and write" on `inference_engines` and the four forks | the work account |
+| MacBook Pro | `[includeIf "gitdir:~/Documents/inference_engines/"]` | the token of the `gh` login of `xxb9075` | both accounts. `gh auth switch --user <account>` selects one. |
+
 - At the first push, git asks for a password. Paste the token. The credential helper then writes it to `~/.git-credentials-xxb9075`, and the next pushes do not ask again.
-- `gh` stays logged in to the work account. The solo flow does not need `gh`.
+- On the Mac, the git of Xcode also has the `osxkeychain` helper. An empty `helper =` line before the `store` line in `~/.gitconfig-xxb9075` removes it for this repository.
+- `gh auth login` from inside the repository, with "Authenticate Git with your GitHub credentials", writes the token of its login through the same helper. The solo flow does not need `gh`.
 
 Check the identity before the first commit of a new clone:
 
@@ -97,7 +103,7 @@ git branch -D notes/kv_cache                           # -D: a squash merge neve
 | Change engine code for study | `git -C engines/vllm/vllm switch -c study/<topic>`, then commit inside the submodule. `git submodule update engines/vllm/vllm` returns to the pin. |
 | Back up a study branch | `git -C engines/vllm/vllm push -u origin study/<topic>`. It goes to the fork, never to the original project. |
 | Contribute to an original project | Branch from `upstream/<default branch>` inside the submodule, push to the fork, and open a pull request from `xxb9075:<branch>`. This needs `gh` as `xxb9075`. The rules of the project apply (`engines/CLAUDE.md`, Change and contribute). |
-| Clone on another machine | `git clone --recurse-submodules https://github.com/xxb9075/inference_engines.git`, then the `remote add upstream` commands and the tag fetch in `engines/CLAUDE.md`. |
+| Clone on another machine | `git clone --recurse-submodules https://github.com/xxb9075/inference_engines.git`, then the `remote add upstream` commands and the tag fetch in `engines/CLAUDE.md`, and the identity of the machine (Identity and credentials). |
 
 ### Flow with pull requests
 
