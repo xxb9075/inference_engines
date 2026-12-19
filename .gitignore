@@ -3,8 +3,8 @@
 # **/CLAUDE.md
 
 # IDE context
-.vscode/
-*.code-workspace
+# .vscode/
+# *.code-workspace
 
 # Project artifacts
 archive/
