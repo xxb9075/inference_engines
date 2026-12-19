@@ -1,0 +1,1458 @@
+{
+  "run": {
+    "run_id": "20261218_apple_gpu_gelu_stages",
+    "date": "2026-12-18",
+    "commit": "223913d",
+    "question": "How long does each stage of one gelu(A X + B) call take on the Apple M5 GPU, from the device to the result, when the Metal shader cache is cold and when it is warm?",
+    "level": "kernel",
+    "stages": [
+      1,
+      2
+    ]
+  },
+  "platform": {
+    "device": "Apple M5, unified memory True, Metal 4 True",
+    "processors": [
+      "Apple M5 GPU (10 cores)",
+      "Apple M5 CPU (host)"
+    ],
+    "sdk_versions": {
+      "macOS": "26.6.2",
+      "xcode": "Xcode 27.3",
+      "sdk": "27.3",
+      "swift": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)"
+    },
+    "tool_versions": {
+      "gelu_stages": "topics/apple_gpu_bringup/src at 223913d"
+    }
+  },
+  "workload": {
+    "model": "one call of Y = gelu(A X + B), kernel linear_gelu (one thread per element of Y)",
+    "precision": "float32 inputs, outputs, and sums. precise::tanh. Fast math is on (the default).",
+    "input_set": "A, X, B from a linear congruential generator, seed 1 (Inputs in Report.swift)",
+    "configuration": {
+      "shape": {
+        "m": 1024,
+        "k": 1024,
+        "n": 1024
+      },
+      "threadgroup": [
+        32,
+        8
+      ],
+      "threadExecutionWidth": 32,
+      "maxTotalThreadsPerThreadgroup": 1024,
+      "build": "swift build -c release"
+    }
+  },
+  "protocol": {
+    "instruments": [
+      {
+        "stage": 1,
+        "tool": "CACurrentMediaTime around each API call",
+        "kind": "device",
+        "mode": "host clock"
+      },
+      {
+        "stage": 2,
+        "tool": "MTLCommandBuffer GPUStartTime and GPUEndTime",
+        "kind": "device",
+        "mode": "host time of the GPU start and end of one command buffer"
+      }
+    ],
+    "confirmed_by_user": false,
+    "run_type": "cold and warm burst",
+    "state": "cold: the Metal shader cache is deleted before each process. warm: one discarded process fills the cache first. Each process runs 5 warm-up dispatches and 20 repeats.",
+    "warmup": 5,
+    "repeats": 20,
+    "statistic": "median, with min and max",
+    "device_state": {
+      "power": "Now drawing from 'AC Power'",
+      "lowpowermode": "0",
+      "temperature": "not read"
+    },
+    "deviations": [
+      "The user asked for the measurement. The agent fixed the protocol, and the user did not confirm the table of instruments before the run.",
+      "No parity record exists. Each process compares 512 elements of Y with a Double computation on the CPU (max_abs_error), and the pytest test compares a small shape with numpy.",
+      "The temperature of the chip was not read."
+    ]
+  },
+  "summary": [
+    {
+      "name": "source cold setup deviceMs",
+      "value": 11.0767,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        10.6937,
+        23.7754
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source cold setup queueMs",
+      "value": 0.3842,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.368,
+        0.4904
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source cold setup libraryMs",
+      "value": 20.2286,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        19.7115,
+        22.9044
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source cold setup functionMs",
+      "value": 0.0084,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.007,
+        0.0142
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source cold setup pipelineMs",
+      "value": 11.1519,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        10.948,
+        12.3412
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source cold setup buffersMs",
+      "value": 0.5866,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.5285,
+        0.6865
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source cold first dispatch encodeMs",
+      "value": 0.1573,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.1425,
+        0.1854
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source cold steady dispatch encodeMs",
+      "value": 0.008,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0022,
+        0.029
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source cold first dispatch submitMs",
+      "value": 1.1456,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        1.0795,
+        1.3169
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source cold steady dispatch submitMs",
+      "value": 0.109,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0569,
+        0.2161
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source cold first dispatch gpuMs",
+      "value": 15.8252,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        5.8354,
+        16.4004
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source cold steady dispatch gpuMs",
+      "value": 5.8318,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        5.8209,
+        6.4519
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source cold first dispatch completeMs",
+      "value": 0.1083,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0802,
+        0.2048
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source cold steady dispatch completeMs",
+      "value": 0.0843,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0523,
+        0.3615
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source cold first dispatch totalMs",
+      "value": 17.2892,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        7.1777,
+        17.9586
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source cold steady dispatch totalMs",
+      "value": 6.0414,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        5.9892,
+        6.6544
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source cold first result",
+      "value": 60.1419,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        50.815,
+        74.5036
+      ],
+      "kind": "device",
+      "source_file": "raw/source_cold_*.json"
+    },
+    {
+      "name": "source warm setup deviceMs",
+      "value": 10.9549,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        10.6344,
+        14.915
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "source warm setup queueMs",
+      "value": 0.3838,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.3586,
+        0.3962
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "source warm setup libraryMs",
+      "value": 0.2565,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.2427,
+        0.3074
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "source warm setup functionMs",
+      "value": 0.004,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0037,
+        0.0042
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "source warm setup pipelineMs",
+      "value": 0.2403,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.2305,
+        0.288
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "source warm setup buffersMs",
+      "value": 0.5188,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.4919,
+        0.7178
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "source warm first dispatch encodeMs",
+      "value": 0.1244,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.1197,
+        0.1793
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "source warm steady dispatch encodeMs",
+      "value": 0.0083,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0022,
+        0.0398
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "source warm first dispatch submitMs",
+      "value": 1.076,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        1.0333,
+        1.283
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "source warm steady dispatch submitMs",
+      "value": 0.1089,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0385,
+        0.2449
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "source warm first dispatch gpuMs",
+      "value": 5.8436,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        5.8201,
+        6.4213
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "source warm steady dispatch gpuMs",
+      "value": 5.8549,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        5.8152,
+        6.5137
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "source warm first dispatch completeMs",
+      "value": 0.1016,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0765,
+        0.1685
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "source warm steady dispatch completeMs",
+      "value": 0.0815,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0443,
+        0.3387
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "source warm first dispatch totalMs",
+      "value": 7.194,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        7.0911,
+        7.7251
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "source warm steady dispatch totalMs",
+      "value": 6.0875,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        5.9693,
+        6.731
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "source warm first result",
+      "value": 19.6793,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        19.1254,
+        24.0108
+      ],
+      "kind": "device",
+      "source_file": "raw/source_warm_*.json"
+    },
+    {
+      "name": "metallib cold setup deviceMs",
+      "value": 10.7813,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        10.6185,
+        11.0263
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib cold setup queueMs",
+      "value": 0.3795,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.3722,
+        0.4009
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib cold setup libraryMs",
+      "value": 0.2644,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.2594,
+        0.2789
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib cold setup functionMs",
+      "value": 0.0051,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0048,
+        0.0055
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib cold setup pipelineMs",
+      "value": 25.2285,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        24.9844,
+        25.4672
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib cold setup buffersMs",
+      "value": 0.55,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.5227,
+        0.6125
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib cold first dispatch encodeMs",
+      "value": 0.1515,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.1445,
+        0.166
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib cold steady dispatch encodeMs",
+      "value": 0.0078,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0021,
+        0.0208
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib cold first dispatch submitMs",
+      "value": 1.1009,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        1.0808,
+        1.1835
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib cold steady dispatch submitMs",
+      "value": 0.1081,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0799,
+        0.1902
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib cold first dispatch gpuMs",
+      "value": 5.8276,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        5.8232,
+        15.9893
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib cold steady dispatch gpuMs",
+      "value": 5.8293,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        5.8191,
+        5.8644
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib cold first dispatch completeMs",
+      "value": 0.1129,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0848,
+        0.1857
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib cold steady dispatch completeMs",
+      "value": 0.0853,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0564,
+        0.1635
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib cold first dispatch totalMs",
+      "value": 7.1983,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        7.1428,
+        17.4401
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib cold steady dispatch totalMs",
+      "value": 6.0373,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        5.9882,
+        6.1507
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib cold first result",
+      "value": 44.6074,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        44.0111,
+        54.8303
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_cold_*.json"
+    },
+    {
+      "name": "metallib warm setup deviceMs",
+      "value": 10.6919,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        10.4553,
+        11.444
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    },
+    {
+      "name": "metallib warm setup queueMs",
+      "value": 0.375,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.3551,
+        0.4001
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    },
+    {
+      "name": "metallib warm setup libraryMs",
+      "value": 0.2434,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.2334,
+        0.261
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    },
+    {
+      "name": "metallib warm setup functionMs",
+      "value": 0.0051,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0047,
+        0.0054
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    },
+    {
+      "name": "metallib warm setup pipelineMs",
+      "value": 0.2936,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.2798,
+        0.3061
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    },
+    {
+      "name": "metallib warm setup buffersMs",
+      "value": 0.5149,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.4992,
+        0.5765
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    },
+    {
+      "name": "metallib warm first dispatch encodeMs",
+      "value": 0.1245,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.1198,
+        0.1342
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    },
+    {
+      "name": "metallib warm steady dispatch encodeMs",
+      "value": 0.008,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0022,
+        0.0262
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    },
+    {
+      "name": "metallib warm first dispatch submitMs",
+      "value": 1.0404,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        1.0205,
+        1.0912
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    },
+    {
+      "name": "metallib warm steady dispatch submitMs",
+      "value": 0.1094,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.0842,
+        0.1723
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    },
+    {
+      "name": "metallib warm first dispatch gpuMs",
+      "value": 5.8274,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        5.8147,
+        5.8435
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    },
+    {
+      "name": "metallib warm steady dispatch gpuMs",
+      "value": 5.8278,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        5.8168,
+        5.8616
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    },
+    {
+      "name": "metallib warm first dispatch completeMs",
+      "value": 0.1081,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.075,
+        0.1177
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    },
+    {
+      "name": "metallib warm steady dispatch completeMs",
+      "value": 0.0853,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        0.063,
+        0.1608
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    },
+    {
+      "name": "metallib warm first dispatch totalMs",
+      "value": 7.1046,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        7.0545,
+        7.1478
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    },
+    {
+      "name": "metallib warm steady dispatch totalMs",
+      "value": 6.039,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        5.9846,
+        6.156
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    },
+    {
+      "name": "metallib warm first result",
+      "value": 19.2594,
+      "unit": "ms",
+      "statistic": "median",
+      "spread": [
+        18.9695,
+        20.0763
+      ],
+      "kind": "device",
+      "source_file": "raw/metallib_warm_*.json"
+    }
+  ],
+  "cells": {
+    "source cold": {
+      "processes": 20,
+      "setup": {
+        "deviceMs": {
+          "median": 11.076708789914846,
+          "min": 10.693666525185108,
+          "max": 23.775416426360607,
+          "count": 20
+        },
+        "queueMs": {
+          "median": 0.38422923535108566,
+          "min": 0.36795809864997864,
+          "max": 0.4904167726635933,
+          "count": 20
+        },
+        "libraryMs": {
+          "median": 20.228624809533358,
+          "min": 19.71145812422037,
+          "max": 22.904375568032265,
+          "count": 20
+        },
+        "functionMs": {
+          "median": 0.008416827768087387,
+          "min": 0.0069998204708099365,
+          "max": 0.014166347682476044,
+          "count": 20
+        },
+        "pipelineMs": {
+          "median": 11.151853948831558,
+          "min": 10.947958566248417,
+          "max": 12.341166846454144,
+          "count": 20
+        },
+        "buffersMs": {
+          "median": 0.5865837447345257,
+          "min": 0.5285413935780525,
+          "max": 0.6864583119750023,
+          "count": 20
+        }
+      },
+      "first_dispatch": {
+        "encodeMs": {
+          "median": 0.15733297914266586,
+          "min": 0.14254171401262283,
+          "max": 0.18541701138019562,
+          "count": 20
+        },
+        "submitMs": {
+          "median": 1.145603135228157,
+          "min": 1.0795406997203827,
+          "max": 1.3168733566999435,
+          "count": 20
+        },
+        "gpuMs": {
+          "median": 15.825167298316956,
+          "min": 5.835374817252159,
+          "max": 16.400416381657124,
+          "count": 20
+        },
+        "completeMs": {
+          "median": 0.10831328108906746,
+          "min": 0.08016731590032578,
+          "max": 0.20475126802921295,
+          "count": 20
+        },
+        "totalMs": {
+          "median": 17.289187759160995,
+          "min": 7.177707739174366,
+          "max": 17.958583310246468,
+          "count": 20
+        }
+      },
+      "steady_dispatch": {
+        "encodeMs": {
+          "median": 0.008041970431804657,
+          "min": 0.0021671876311302185,
+          "max": 0.02895854413509369,
+          "count": 400
+        },
+        "submitMs": {
+          "median": 0.10899920016527176,
+          "min": 0.05691591650247574,
+          "max": 0.21608173847198486,
+          "count": 400
+        },
+        "gpuMs": {
+          "median": 5.831812042742968,
+          "min": 5.820875056087971,
+          "max": 6.4518749713897705,
+          "count": 400
+        },
+        "completeMs": {
+          "median": 0.08425116539001465,
+          "min": 0.0522928312420845,
+          "max": 0.3615012392401695,
+          "count": 400
+        },
+        "totalMs": {
+          "median": 6.041437853127718,
+          "min": 5.989249795675278,
+          "max": 6.6544171422719955,
+          "count": 400
+        }
+      },
+      "first_result": {
+        "median": 60.14187587425113,
+        "min": 50.814999267458916,
+        "max": 74.50362481176853,
+        "count": 20
+      },
+      "max_abs_error": 1.813719167187422e-06,
+      "device": {
+        "hasUnifiedMemory": true,
+        "maxTotalThreadsPerThreadgroup": 1024,
+        "name": "Apple M5",
+        "supportsMetal4": true,
+        "threadExecutionWidth": 32
+      }
+    },
+    "source warm": {
+      "processes": 20,
+      "setup": {
+        "deviceMs": {
+          "median": 10.954875033348799,
+          "min": 10.634416714310646,
+          "max": 14.91495780646801,
+          "count": 20
+        },
+        "queueMs": {
+          "median": 0.38377102464437485,
+          "min": 0.3586253151297569,
+          "max": 0.39620883762836456,
+          "count": 20
+        },
+        "libraryMs": {
+          "median": 0.25652069598436356,
+          "min": 0.24274922907352448,
+          "max": 0.30741747468709946,
+          "count": 20
+        },
+        "functionMs": {
+          "median": 0.004041939973831177,
+          "min": 0.003666616976261139,
+          "max": 0.0042496249079704285,
+          "count": 20
+        },
+        "pipelineMs": {
+          "median": 0.24031242355704308,
+          "min": 0.2305004745721817,
+          "max": 0.28795842081308365,
+          "count": 20
+        },
+        "buffersMs": {
+          "median": 0.5188127979636192,
+          "min": 0.49187522381544113,
+          "max": 0.7178327068686485,
+          "count": 20
+        }
+      },
+      "first_dispatch": {
+        "encodeMs": {
+          "median": 0.12435438111424446,
+          "min": 0.11966656893491745,
+          "max": 0.17929170280694962,
+          "count": 20
+        },
+        "submitMs": {
+          "median": 1.0760403238236904,
+          "min": 1.0332902893424034,
+          "max": 1.2829573825001717,
+          "count": 20
+        },
+        "gpuMs": {
+          "median": 5.843562074005604,
+          "min": 5.820125341415405,
+          "max": 6.4213331788778305,
+          "count": 20
+        },
+        "completeMs": {
+          "median": 0.10156352072954178,
+          "min": 0.07645878940820694,
+          "max": 0.16845948994159698,
+          "count": 20
+        },
+        "totalMs": {
+          "median": 7.193999830633402,
+          "min": 7.091125473380089,
+          "max": 7.725125178694725,
+          "count": 20
+        }
+      },
+      "steady_dispatch": {
+        "encodeMs": {
+          "median": 0.008312985301017761,
+          "min": 0.002166256308555603,
+          "max": 0.039832666516304016,
+          "count": 400
+        },
+        "submitMs": {
+          "median": 0.10893633589148521,
+          "min": 0.03854092210531235,
+          "max": 0.24491548538208008,
+          "count": 400
+        },
+        "gpuMs": {
+          "median": 5.854937247931957,
+          "min": 5.815249867737293,
+          "max": 6.513708271086216,
+          "count": 400
+        },
+        "completeMs": {
+          "median": 0.08154241368174553,
+          "min": 0.044250860810279846,
+          "max": 0.3387089818716049,
+          "count": 400
+        },
+        "totalMs": {
+          "median": 6.087500602006912,
+          "min": 5.969291552901268,
+          "max": 6.730999797582626,
+          "count": 400
+        }
+      },
+      "first_result": {
+        "median": 19.679270684719086,
+        "min": 19.1253749653697,
+        "max": 24.0107923746109,
+        "count": 20
+      },
+      "max_abs_error": 1.813719167187422e-06,
+      "device": {
+        "hasUnifiedMemory": true,
+        "maxTotalThreadsPerThreadgroup": 1024,
+        "name": "Apple M5",
+        "supportsMetal4": true,
+        "threadExecutionWidth": 32
+      }
+    },
+    "metallib cold": {
+      "processes": 20,
+      "setup": {
+        "deviceMs": {
+          "median": 10.781291406601667,
+          "min": 10.61845850199461,
+          "max": 11.02629117667675,
+          "count": 20
+        },
+        "queueMs": {
+          "median": 0.37949997931718826,
+          "min": 0.3722086548805237,
+          "max": 0.4008747637271881,
+          "count": 20
+        },
+        "libraryMs": {
+          "median": 0.26439549401402473,
+          "min": 0.2594171091914177,
+          "max": 0.27891620993614197,
+          "count": 20
+        },
+        "functionMs": {
+          "median": 0.00510411337018013,
+          "min": 0.004832632839679718,
+          "max": 0.005542300641536713,
+          "count": 20
+        },
+        "pipelineMs": {
+          "median": 25.22854134440422,
+          "min": 24.98441655188799,
+          "max": 25.467166677117348,
+          "count": 20
+        },
+        "buffersMs": {
+          "median": 0.5500204861164093,
+          "min": 0.5226666107773781,
+          "max": 0.6124582141637802,
+          "count": 20
+        }
+      },
+      "first_dispatch": {
+        "encodeMs": {
+          "median": 0.15152106061577797,
+          "min": 0.14450028538703918,
+          "max": 0.1659579575061798,
+          "count": 20
+        },
+        "submitMs": {
+          "median": 1.1008945293724537,
+          "min": 1.0808324441313744,
+          "max": 1.1834576725959778,
+          "count": 20
+        },
+        "gpuMs": {
+          "median": 5.827583838254213,
+          "min": 5.82324992865324,
+          "max": 15.989333391189575,
+          "count": 20
+        },
+        "completeMs": {
+          "median": 0.11293869465589523,
+          "min": 0.08475128561258316,
+          "max": 0.18570944666862488,
+          "count": 20
+        },
+        "totalMs": {
+          "median": 7.198291830718517,
+          "min": 7.142791524529457,
+          "max": 17.44008343666792,
+          "count": 20
+        }
+      },
+      "steady_dispatch": {
+        "encodeMs": {
+          "median": 0.00783335417509079,
+          "min": 0.0020833685994148254,
+          "max": 0.020833685994148254,
+          "count": 400
+        },
+        "submitMs": {
+          "median": 0.10810280218720436,
+          "min": 0.0799158588051796,
+          "max": 0.19020680338144302,
+          "count": 400
+        },
+        "gpuMs": {
+          "median": 5.829291883856058,
+          "min": 5.819125100970268,
+          "max": 5.864374339580536,
+          "count": 400
+        },
+        "completeMs": {
+          "median": 0.08529238402843475,
+          "min": 0.05641765892505646,
+          "max": 0.16345921903848648,
+          "count": 400
+        },
+        "totalMs": {
+          "median": 6.037332583218813,
+          "min": 5.988208577036858,
+          "max": 6.1506666243076324,
+          "count": 400
+        }
+      },
+      "first_result": {
+        "median": 44.607396237552166,
+        "min": 44.01112627238035,
+        "max": 54.830292239785194,
+        "count": 20
+      },
+      "max_abs_error": 1.813719167187422e-06,
+      "device": {
+        "hasUnifiedMemory": true,
+        "maxTotalThreadsPerThreadgroup": 1024,
+        "name": "Apple M5",
+        "supportsMetal4": true,
+        "threadExecutionWidth": 32
+      }
+    },
+    "metallib warm": {
+      "processes": 20,
+      "setup": {
+        "deviceMs": {
+          "median": 10.691874660551548,
+          "min": 10.455332696437836,
+          "max": 11.443957686424255,
+          "count": 20
+        },
+        "queueMs": {
+          "median": 0.3750212490558624,
+          "min": 0.35508349537849426,
+          "max": 0.40012504905462265,
+          "count": 20
+        },
+        "libraryMs": {
+          "median": 0.24339603260159492,
+          "min": 0.23341644555330276,
+          "max": 0.2609994262456894,
+          "count": 20
+        },
+        "functionMs": {
+          "median": 0.005145557224750519,
+          "min": 0.004708766937255859,
+          "max": 0.0053746625781059265,
+          "count": 20
+        },
+        "pipelineMs": {
+          "median": 0.29358314350247383,
+          "min": 0.2797916531562805,
+          "max": 0.3060828894376755,
+          "count": 20
+        },
+        "buffersMs": {
+          "median": 0.5149370990693569,
+          "min": 0.4991665482521057,
+          "max": 0.5765417590737343,
+          "count": 20
+        }
+      },
+      "first_dispatch": {
+        "encodeMs": {
+          "median": 0.12450013309717178,
+          "min": 0.11975038796663284,
+          "max": 0.13420823961496353,
+          "count": 20
+        },
+        "submitMs": {
+          "median": 1.0404367931187153,
+          "min": 1.0205404832959175,
+          "max": 1.0912483558058739,
+          "count": 20
+        },
+        "gpuMs": {
+          "median": 5.82741666585207,
+          "min": 5.814666859805584,
+          "max": 5.843541584908962,
+          "count": 20
+        },
+        "completeMs": {
+          "median": 0.10806368663907051,
+          "min": 0.0750003382563591,
+          "max": 0.11770892888307571,
+          "count": 20
+        },
+        "totalMs": {
+          "median": 7.10458355024457,
+          "min": 7.054458372294903,
+          "max": 7.147791795432568,
+          "count": 20
+        }
+      },
+      "steady_dispatch": {
+        "encodeMs": {
+          "median": 0.007958151400089264,
+          "min": 0.0022081658244132996,
+          "max": 0.026166439056396484,
+          "count": 400
+        },
+        "submitMs": {
+          "median": 0.1093745231628418,
+          "min": 0.0842483714222908,
+          "max": 0.17233192920684814,
+          "count": 400
+        },
+        "gpuMs": {
+          "median": 5.827750079333782,
+          "min": 5.816750228404999,
+          "max": 5.861625075340271,
+          "count": 400
+        },
+        "completeMs": {
+          "median": 0.08533429354429245,
+          "min": 0.06300117820501328,
+          "max": 0.16083475202322006,
+          "count": 400
+        },
+        "totalMs": {
+          "median": 6.038958206772804,
+          "min": 5.984625779092312,
+          "max": 6.156000308692455,
+          "count": 400
+        }
+      },
+      "first_result": {
+        "median": 19.259437918663025,
+        "min": 18.969458527863026,
+        "max": 20.07629070430994,
+        "count": 20
+      },
+      "max_abs_error": 1.813719167187422e-06,
+      "device": {
+        "hasUnifiedMemory": true,
+        "maxTotalThreadsPerThreadgroup": 1024,
+        "name": "Apple M5",
+        "supportsMetal4": true,
+        "threadExecutionWidth": 32
+      }
+    }
+  },
+  "raw": [
+    "raw/source_cold_00.json",
+    "raw/source_cold_01.json",
+    "raw/source_cold_02.json",
+    "raw/source_cold_03.json",
+    "raw/source_cold_04.json",
+    "raw/source_cold_05.json",
+    "raw/source_cold_06.json",
+    "raw/source_cold_07.json",
+    "raw/source_cold_08.json",
+    "raw/source_cold_09.json",
+    "raw/source_cold_10.json",
+    "raw/source_cold_11.json",
+    "raw/source_cold_12.json",
+    "raw/source_cold_13.json",
+    "raw/source_cold_14.json",
+    "raw/source_cold_15.json",
+    "raw/source_cold_16.json",
+    "raw/source_cold_17.json",
+    "raw/source_cold_18.json",
+    "raw/source_cold_19.json",
+    "raw/source_warm_00.json",
+    "raw/source_warm_01.json",
+    "raw/source_warm_02.json",
+    "raw/source_warm_03.json",
+    "raw/source_warm_04.json",
+    "raw/source_warm_05.json",
+    "raw/source_warm_06.json",
+    "raw/source_warm_07.json",
+    "raw/source_warm_08.json",
+    "raw/source_warm_09.json",
+    "raw/source_warm_10.json",
+    "raw/source_warm_11.json",
+    "raw/source_warm_12.json",
+    "raw/source_warm_13.json",
+    "raw/source_warm_14.json",
+    "raw/source_warm_15.json",
+    "raw/source_warm_16.json",
+    "raw/source_warm_17.json",
+    "raw/source_warm_18.json",
+    "raw/source_warm_19.json",
+    "raw/metallib_cold_00.json",
+    "raw/metallib_cold_01.json",
+    "raw/metallib_cold_02.json",
+    "raw/metallib_cold_03.json",
+    "raw/metallib_cold_04.json",
+    "raw/metallib_cold_05.json",
+    "raw/metallib_cold_06.json",
+    "raw/metallib_cold_07.json",
+    "raw/metallib_cold_08.json",
+    "raw/metallib_cold_09.json",
+    "raw/metallib_cold_10.json",
+    "raw/metallib_cold_11.json",
+    "raw/metallib_cold_12.json",
+    "raw/metallib_cold_13.json",
+    "raw/metallib_cold_14.json",
+    "raw/metallib_cold_15.json",
+    "raw/metallib_cold_16.json",
+    "raw/metallib_cold_17.json",
+    "raw/metallib_cold_18.json",
+    "raw/metallib_cold_19.json",
+    "raw/metallib_warm_00.json",
+    "raw/metallib_warm_01.json",
+    "raw/metallib_warm_02.json",
+    "raw/metallib_warm_03.json",
+    "raw/metallib_warm_04.json",
+    "raw/metallib_warm_05.json",
+    "raw/metallib_warm_06.json",
+    "raw/metallib_warm_07.json",
+    "raw/metallib_warm_08.json",
+    "raw/metallib_warm_09.json",
+    "raw/metallib_warm_10.json",
+    "raw/metallib_warm_11.json",
+    "raw/metallib_warm_12.json",
+    "raw/metallib_warm_13.json",
+    "raw/metallib_warm_14.json",
+    "raw/metallib_warm_15.json",
+    "raw/metallib_warm_16.json",
+    "raw/metallib_warm_17.json",
+    "raw/metallib_warm_18.json",
+    "raw/metallib_warm_19.json"
+  ]
+}
