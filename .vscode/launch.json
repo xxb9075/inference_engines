@@ -1,0 +1,27 @@
+{
+	// The Swift programs of our topics (the setup-swift skill). The Swift extension provides the build tasks.
+	"version": "0.2.0",
+	"configurations": [
+		{
+			// One process of the stage timing of topics/apple_gpu_bringup, as in its note (## Experiment).
+			"type": "swift",
+			"request": "launch",
+			"name": "Debug gelu_stages (apple_gpu_bringup)",
+			"target": "gelu_stages",
+			"configuration": "debug",
+			"cwd": "${workspaceFolder}/topics/apple_gpu_bringup/src",
+			"args": ["run", "--library", "source", "--warmup", "0", "--repeats", "1"],
+			"preLaunchTask": "swift: Build Debug gelu_stages (inference_engines/topics/apple_gpu_bringup/src)"
+		},
+		{
+			"type": "swift",
+			"request": "launch",
+			"name": "Release gelu_stages (apple_gpu_bringup)",
+			"target": "gelu_stages",
+			"configuration": "release",
+			"cwd": "${workspaceFolder}/topics/apple_gpu_bringup/src",
+			"args": ["run", "--library", "source"],
+			"preLaunchTask": "swift: Build Release gelu_stages (inference_engines/topics/apple_gpu_bringup/src)"
+		}
+	]
+}

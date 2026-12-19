@@ -15,6 +15,18 @@
 	"C_Cpp.formatting": "clangFormat",
 	"C_Cpp.clang_format_style": "file",
 	"C_Cpp.clang_format_fallbackStyle": "none",
+	// Swift code of ours (topics/*/src, the setup-swift skill) is formatted on save by sourcekit-lsp with the
+	// .swift-format next to it, as `swift format` in /commit. MSL kernels (*.metal) are C++-based, so cpptools formats
+	// them with the .clang-format next to them, as `xcrun clang-format` in /commit.
+	"[swift]": { "editor.defaultFormatter": "swiftlang.swift-vscode", "editor.formatOnSave": true },
+	"files.associations": { "*.metal": "cpp" },
+	// The Swift extension finds our packages below this folder. It skips the engines (llama.cpp has example packages
+	// that do not build alone) and the videos (their artifacts hold copies of our files).
+	"swift.searchSubfoldersForPackages": true,
+	"swift.ignoreSearchingForPackagesInSubfolders": [".", ".build", "Packages", "out", "bazel-out", "bazel-bin", "engines", "videos"],
+	// The launch configurations of our Swift packages are in .vscode/launch.json of this folder. Without this setting,
+	// the extension writes its own copies into the workspace file.
+	"swift.autoGenerateLaunchConfigurations": false,
 	// Pylance reads [tool.pyright] in pyproject.toml, as `pyright` in /push. Our checks do not use pylint.
 	// "pylint.enabled": false,
 	// The Test Explorer reads [tool.pytest.ini_options] in pyproject.toml, as `pytest` in /push.
